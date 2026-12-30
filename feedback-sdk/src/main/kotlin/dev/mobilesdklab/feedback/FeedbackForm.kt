@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -35,6 +36,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+
+internal const val FEEDBACK_COMMENT_TAG = "feedback-comment"
 
 /** The SDK adapter receives attempts on the main thread and completes each on that thread. */
 @Composable
@@ -99,7 +102,7 @@ internal fun FeedbackForm(
                         }
                     }
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag(FEEDBACK_COMMENT_TAG),
                 enabled = editable,
                 maxLines = 4,
                 isError = limitExceeded,

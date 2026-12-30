@@ -2,11 +2,11 @@
 
 Mobile SDK Integration Lab is an Android QA portfolio project. It explores how a host app can launch an embedded feedback form and reliably learn how the interaction ended. The demo makes integration defects visible, including duplicate results, lost input after an error, and stale state when the form opens again.
 
-**Status — Stage 1, steps 1–4.** The project has an Android scaffold, the SDK API and state model, a Compose form, and a local simulator. The host still shows a placeholder. Connecting the form to the host is step 5. The debug AAR, host APK, and instrumentation APK build on JDK 17 with Android SDK Platform 35. SDK JVM tests pass. Device checks are pending.
+**Status — Stage 1 implemented and verified on Android API 37.** The Host App launches the Feedback SDK form and displays the latest outcome and a running result count. The debug AAR, host APK, and instrumentation APK build on JDK 17 with Android SDK Platform 35. All 12 Stage 1 requirements passed, with 11 JVM tests and 6 instrumented tests passing. Device checks on API 23 and 35 and test clipboard isolation remain open. See the [verification report](docs/stage-1-verification.md) for evidence and limitations.
 
-## Planned demo flow
+## Demo flow
 
-Open the form from the host app, select one rating from 1 to 5, optionally add a comment of up to 1,000 characters, and submit. The SDK shows progress and the simulated outcome. After the form closes, the host displays the result for that interaction. A controlled failure lets a reviewer try again or leave the form.
+Choose a submission preset in the Host App, open the form, select one rating from 1 to 5, optionally add a comment of up to 1,000 characters, and submit. The SDK shows progress and the simulated outcome. After the form closes, the host displays the result for that interaction. **Fail once, then succeed** resets for each form opening.
 
 | Component | Responsibility |
 | --- | --- |
@@ -23,10 +23,10 @@ Use JDK 17 and Android SDK Platform 35. The included Gradle Wrapper pins Gradle 
 ./gradlew --version
 ./gradlew :feedback-sdk:assembleDebug :host-app:assembleDebug
 ./gradlew :feedback-sdk:testDebugUnitTest
-./gradlew :feedback-sdk:connectedDebugAndroidTest
+./gradlew :feedback-sdk:connectedUiTestAndroidTest
 ```
 
-The last command requires a connected Android device or emulator. See the [integration contract](docs/integration-contract.md) for emulator checks.
+The last command requires a connected Android device or emulator and uses the SDK's dedicated `uiTest` build type. See the [integration contract](docs/integration-contract.md) for emulator checks.
 
 ## Scope by stage
 

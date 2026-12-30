@@ -13,6 +13,15 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }
+    testOptions { targetSdk = 35 }
+    testBuildType = "uiTest"
+
+    buildTypes {
+        create("uiTest") {
+            initWith(getByName("debug"))
+            matchingFallbacks += "debug"
+        }
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -35,4 +44,9 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation(composeBom)
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    // Older transitive Espresso versions use an InputManager API removed in Android 17.
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
+    add("uiTestImplementation", "androidx.compose.ui:ui-test-manifest")
 }

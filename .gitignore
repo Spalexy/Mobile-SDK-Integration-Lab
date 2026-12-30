@@ -16,3 +16,6 @@ captures/
 .env
 .env.*
 *.hprof
+
+# Local agent instructions
+/AGENTS.md

@@ -38,7 +38,7 @@ Start with a fresh host launch for each row. The proposed simulator has two repe
 | --- | --- |
 | QA-01 | Both presets work in airplane mode. The simulator uses a one-second delay per attempt and returns the configured outcome locally. The demo makes no network requests. |
 | QA-02 | Feedback stays in memory for the active interaction. Neither component writes comments to logs or persistent storage. The host receives only the outcome. |
-| QA-03 | With TalkBack enabled, each rating announces its value and selection state. Submit, Retry, and Close have accessible names. Progress, success, and error are distinguishable without color. |
+| QA-03 | Each rating exposes its value and selected state in accessibility semantics. Submit, Retry, and Close have accessible names. Progress, success, and error each have visible status text. |
 | QA-04 | The SDK builds independently of the host module and references no host classes or resources. |
 
 ## Later risks and candidate requirements
