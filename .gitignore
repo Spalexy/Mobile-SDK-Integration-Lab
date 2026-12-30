@@ -1,0 +1,18 @@
+.gradle/
+**/build/
+local.properties
+*.iml
+.idea/
+*.apk
+*.aab
+captures/
+.DS_Store
+
+# Local build and signing material
+.kotlin/
+*.aar
+*.jks
+*.keystore
+.env
+.env.*
+*.hprof

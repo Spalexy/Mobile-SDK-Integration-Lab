@@ -1,0 +1,14 @@
+<resources>
+    <string name="feedback_title">Feedback</string>
+    <string name="feedback_rating">Choose a rating</string>
+    <string name="feedback_rating_value">%1$d out of 5</string>
+    <string name="feedback_comment">Comment (optional)</string>
+    <string name="feedback_count">%1$d of %2$d characters</string>
+    <string name="feedback_comment_limit">This edit would exceed the character limit.</string>
+    <string name="feedback_pending">Sending feedback…</string>
+    <string name="feedback_error">Could not send feedback. You can edit it or try again.</string>
+    <string name="feedback_success">Feedback sent.</string>
+    <string name="feedback_submit">Submit</string>
+    <string name="feedback_retry">Retry</string>
+    <string name="feedback_close">Close</string>
+</resources>
