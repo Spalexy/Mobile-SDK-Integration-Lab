@@ -11,7 +11,7 @@ class LocalFeedbackSimulatorTest {
 
     @Test
     fun successReturnsTheSameAttemptAfterOneSecond() {
-        val simulator = LocalFeedbackSimulator(LocalFeedbackProfile.Success, scheduler)
+        val simulator = LocalFeedbackSimulator(SimulationPreset.Success, scheduler)
         val attempt = SubmissionAttempt(4, "Demo")
         val completions = mutableListOf<Pair<SubmissionAttempt, Boolean>>()
 
@@ -29,7 +29,7 @@ class LocalFeedbackSimulatorTest {
     @Test
     fun failOnceThenSucceedUsesTheUpdatedAttemptOnRetry() {
         val interaction = newInteraction()
-        val simulator = LocalFeedbackSimulator(LocalFeedbackProfile.FailOnceThenSucceed, scheduler)
+        val simulator = LocalFeedbackSimulator(SimulationPreset.FailOnceThenSucceed, scheduler)
         interaction.selectRating(2)
         interaction.updateComment("Demo A")
         val first = checkNotNull(interaction.submit())
@@ -58,7 +58,7 @@ class LocalFeedbackSimulatorTest {
         val sdk = FeedbackSdk()
         repeat(2) {
             val interaction = checkNotNull(sdk.open {})
-            val simulator = LocalFeedbackSimulator(LocalFeedbackProfile.FailOnceThenSucceed, scheduler)
+            val simulator = LocalFeedbackSimulator(SimulationPreset.FailOnceThenSucceed, scheduler)
             interaction.selectRating(3)
             simulator.submit(checkNotNull(interaction.submit()), interaction::complete)
             scheduler.advanceBy(1_000L)
@@ -71,7 +71,7 @@ class LocalFeedbackSimulatorTest {
     fun interactionRejectsDuplicateSubmissionAndStaleCompletion() {
         val sdk = FeedbackSdk()
         val interaction = checkNotNull(sdk.open {})
-        val simulator = LocalFeedbackSimulator(LocalFeedbackProfile.Success, scheduler)
+        val simulator = LocalFeedbackSimulator(SimulationPreset.Success, scheduler)
         interaction.selectRating(3)
         val attempt = checkNotNull(interaction.submit())
         simulator.submit(attempt, interaction::complete)
@@ -85,7 +85,7 @@ class LocalFeedbackSimulatorTest {
         val reopened = checkNotNull(sdk.open {})
         reopened.selectRating(3)
         val nextAttempt = checkNotNull(reopened.submit())
-        val nextSimulator = LocalFeedbackSimulator(LocalFeedbackProfile.Success, scheduler)
+        val nextSimulator = LocalFeedbackSimulator(SimulationPreset.Success, scheduler)
         nextSimulator.submit(nextAttempt, reopened::complete)
         interaction.complete(attempt, succeeded = false)
         reopened.complete(attempt, succeeded = false)

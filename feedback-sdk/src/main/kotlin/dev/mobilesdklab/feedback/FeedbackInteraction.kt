@@ -5,9 +5,33 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /** Handle for presenting an SDK-owned form. */
-class FeedbackInteraction internal constructor(onClosed: (FeedbackResult) -> Unit) {
+class FeedbackInteraction internal constructor(
+    private val scenario: FeedbackScenario?,
+    onDiagnostic: (FeedbackDiagnostic) -> Unit,
+    onClosed: (FeedbackResult) -> Unit,
+) {
     private var onClosed: ((FeedbackResult) -> Unit)? = onClosed
+    private var onDiagnostic: ((FeedbackDiagnostic) -> Unit)? = onDiagnostic
     private var pendingAttempt: SubmissionAttempt? = null
+    private var attemptNumber = 0
+    private var simulator: LocalFeedbackSimulator? = null
+
+    internal fun reportOpen() {
+        emit(FeedbackDiagnostic.Opened)
+        emit(FeedbackDiagnostic.StateChanged(state))
+    }
+
+    internal fun bindSimulator(preset: FeedbackPreset): LocalFeedbackSimulator =
+        simulator ?: (scenario ?: legacyScenario(preset)).let {
+            LocalFeedbackSimulator(it.preset, delayMillis = it.delay.millis)
+        }.also { simulator = it }
+
+    private fun legacyScenario(preset: FeedbackPreset): FeedbackScenario = FeedbackScenario(
+        preset = when (preset) {
+            FeedbackPreset.Success -> SimulationPreset.Success
+            FeedbackPreset.FailOnceThenSucceed -> SimulationPreset.FailOnceThenSucceed
+        },
+    )
 
     internal var state by mutableStateOf(FeedbackState.Editing)
         private set
@@ -45,7 +69,9 @@ class FeedbackInteraction internal constructor(onClosed: (FeedbackResult) -> Uni
 
         val attempt = SubmissionAttempt(selectedRating, comment)
         pendingAttempt = attempt
-        state = FeedbackState.Pending
+        attemptNumber++
+        transitionTo(FeedbackState.Pending)
+        emit(FeedbackDiagnostic.AttemptStarted(attemptNumber))
         return attempt
     }
 
@@ -53,7 +79,8 @@ class FeedbackInteraction internal constructor(onClosed: (FeedbackResult) -> Uni
         if (pendingAttempt !== attempt) return
 
         pendingAttempt = null
-        state = if (succeeded) FeedbackState.Succeeded else FeedbackState.Failed
+        emit(FeedbackDiagnostic.AttemptCompleted(attemptNumber, succeeded))
+        transitionTo(if (succeeded) FeedbackState.Succeeded else FeedbackState.Failed)
     }
 
     internal fun close(): Boolean {
@@ -64,18 +91,34 @@ class FeedbackInteraction internal constructor(onClosed: (FeedbackResult) -> Uni
             FeedbackState.Pending, FeedbackState.Closed -> return false
         }
         val notify = checkNotNull(onClosed)
-        state = FeedbackState.Closed
         rating = null
         commentDraft = CommentDraft("", 0)
+        simulator = null
         onClosed = null
+        transitionTo(FeedbackState.Closed)
+        emit(FeedbackDiagnostic.FormClosed)
+        onDiagnostic = null
         notify(result)
         return true
     }
 
     private data class CommentDraft(val text: String, val count: Int)
+
+    private fun transitionTo(next: FeedbackState) {
+        state = next
+        emit(FeedbackDiagnostic.StateChanged(next))
+    }
+
+    private fun emit(event: FeedbackDiagnostic) {
+        try {
+            onDiagnostic?.invoke(event)
+        } catch (_: Exception) {
+            // Diagnostic delivery is best effort. The interaction must still progress.
+        }
+    }
 }
 
-internal enum class FeedbackState {
+enum class FeedbackState {
     Editing,
     Pending,
     Failed,

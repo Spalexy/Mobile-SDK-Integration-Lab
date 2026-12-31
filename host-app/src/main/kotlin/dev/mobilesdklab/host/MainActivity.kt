@@ -34,9 +34,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.mobilesdklab.feedback.FeedbackContent
+import dev.mobilesdklab.feedback.FeedbackDelay
 import dev.mobilesdklab.feedback.FeedbackInteraction
-import dev.mobilesdklab.feedback.FeedbackPreset
+import dev.mobilesdklab.feedback.SimulationPreset
 import dev.mobilesdklab.feedback.FeedbackResult
+import dev.mobilesdklab.feedback.FeedbackScenario
 import dev.mobilesdklab.feedback.FeedbackSdk
 
 class MainActivity : ComponentActivity() {
@@ -57,13 +59,17 @@ class MainActivity : ComponentActivity() {
 private fun FeedbackHost(modifier: Modifier = Modifier) {
     val sdk = remember { FeedbackSdk() }
     var interaction by remember { mutableStateOf<FeedbackInteraction?>(null) }
-    var preset by remember { mutableStateOf(FeedbackPreset.Success) }
+    var setup by remember { mutableStateOf(FeedbackScenario()) }
+    var diagnostics by remember { mutableStateOf<PlaygroundDiagnostics?>(null) }
     var lastResult by remember { mutableStateOf<FeedbackResult?>(null) }
     var resultCount by remember { mutableIntStateOf(0) }
 
     val current = interaction
     if (current != null) {
-        FeedbackContent(current, modifier = modifier, preset = preset)
+        Column(modifier.fillMaxSize()) {
+            DiagnosticsPanel(diagnostics, onClear = null, modifier = Modifier.padding(horizontal = 24.dp))
+            FeedbackContent(current, modifier = Modifier.weight(1f))
+        }
         return
     }
 
@@ -71,14 +77,17 @@ private fun FeedbackHost(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.playground_title), style = MaterialTheme.typography.headlineSmall)
         Button(onClick = {
-            sdk.open { result ->
+            val session = PlaygroundDiagnostics()
+            sdk.open(setup, session::record) { result ->
+                session.record(result)
                 lastResult = result
                 resultCount++
                 interaction = null
             }?.let { opened ->
                 lastResult = null
+                diagnostics = session
                 interaction = opened
             }
         }) {
@@ -86,32 +95,42 @@ private fun FeedbackHost(modifier: Modifier = Modifier) {
         }
 
         lastResult?.let { outcome ->
-            val label = when (outcome) {
-                FeedbackResult.Submitted -> R.string.outcome_submitted
-                FeedbackResult.Cancelled -> R.string.outcome_cancelled
-                FeedbackResult.Failed -> R.string.outcome_failed
-            }
-            Text(stringResource(R.string.latest_outcome, stringResource(label)))
+            Text(stringResource(R.string.latest_outcome, resultLabel(outcome)))
         }
         Text(stringResource(R.string.result_count, resultCount))
+        DiagnosticsPanel(diagnostics, onClear = { diagnostics = null })
 
         Text(stringResource(R.string.simulation_mode), style = MaterialTheme.typography.titleMedium)
-        Column(Modifier.selectableGroup()) {
-            for (option in FeedbackPreset.entries) {
-                val selected = preset == option
-                val label = when (option) {
-                    FeedbackPreset.Success -> R.string.preset_success
-                    FeedbackPreset.FailOnceThenSucceed -> R.string.preset_fail_once
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                        .selectable(selected, role = Role.RadioButton) { preset = option },
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(selected = selected, onClick = null)
-                    Text(stringResource(label))
-                }
+        ScenarioOptions(SimulationPreset.entries, setup.preset, { setup = setup.copy(preset = it) }) {
+            when (it) {
+                SimulationPreset.Success -> R.string.preset_success
+                SimulationPreset.AlwaysFail -> R.string.preset_always_fail
+                SimulationPreset.FailOnceThenSucceed -> R.string.preset_fail_once
+            }
+        }
+        Text(stringResource(R.string.simulation_delay), style = MaterialTheme.typography.titleMedium)
+        ScenarioOptions(FeedbackDelay.entries, setup.delay, { setup = setup.copy(delay = it) }) {
+            when (it) {
+                FeedbackDelay.Short -> R.string.delay_short
+                FeedbackDelay.Standard -> R.string.delay_standard
+                FeedbackDelay.Extended -> R.string.delay_extended
+            }
+        }
+    }
+}
+
+@Composable
+private fun <T> ScenarioOptions(options: List<T>, selected: T, select: (T) -> Unit, label: (T) -> Int) {
+    Column(Modifier.selectableGroup()) {
+        for (option in options) {
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .selectable(option == selected, role = Role.RadioButton) { select(option) },
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = option == selected, onClick = null)
+                Text(stringResource(label(option)))
             }
         }
     }

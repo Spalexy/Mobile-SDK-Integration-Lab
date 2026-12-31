@@ -6,6 +6,12 @@ The host creates one `FeedbackSdk` per foreground host. It calls `open(onResult)
 
 The SDK owns the form state, submission attempts, and the result callback. The form and submission adapter must dispatch all events, including completion, on the main thread. The form routes Close and Android Back through the same transition. The callback runs synchronously after the SDK marks the interaction closed and releases its active slot. The host removes the form and displays the outcome in the same callback. The callback receives only a `FeedbackResult`.
 
+## Stage 2 simulation and diagnostics
+
+Call `open(scenario, onDiagnostic, onResult)` to capture the `SimulationPreset` and delay when the SDK accepts the interaction. Its configuration takes precedence over the legacy preset parameter to `FeedbackContent`. The same configuration applies to retries. The original `open(onResult)` path still uses the two-value `FeedbackPreset` from `FeedbackContent` and a one-second delay.
+
+The diagnostic observer receives typed metadata synchronously on the main thread. The first notifications can arrive before `open` returns. Each notification is best effort. An `Exception` thrown by that observer is discarded and the interaction continues through later notifications and the separate result callback. Fatal JVM errors propagate. The observer receives no ratings, comments, or payloads.
+
 ## State transitions
 
 | Current state | Event | Outcome |

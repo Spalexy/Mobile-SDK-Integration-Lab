@@ -17,13 +17,7 @@ fun FeedbackContent(
     modifier: Modifier = Modifier,
     preset: FeedbackPreset = FeedbackPreset.Success,
 ) {
-    val simulator = remember(interaction) {
-        val profile = when (preset) {
-            FeedbackPreset.Success -> LocalFeedbackProfile.Success
-            FeedbackPreset.FailOnceThenSucceed -> LocalFeedbackProfile.FailOnceThenSucceed
-        }
-        LocalFeedbackSimulator(profile)
-    }
+    val simulator = remember(interaction) { interaction.bindSimulator(preset) }
     FeedbackForm(
         interaction = interaction,
         onSubmit = { simulator.submit(it, interaction::complete) },

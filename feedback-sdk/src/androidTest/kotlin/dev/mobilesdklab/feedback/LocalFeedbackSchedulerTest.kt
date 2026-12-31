@@ -23,7 +23,7 @@ class LocalFeedbackSchedulerTest {
         var delivery: Delivery? = null
 
         instrumentation.runOnMainSync {
-            val simulator = LocalFeedbackSimulator(LocalFeedbackProfile.Success)
+            val simulator = LocalFeedbackSimulator(SimulationPreset.Success)
             val start = SystemClock.uptimeMillis()
             simulator.submit(attempt) { completed, succeeded ->
                 if (callbacks.incrementAndGet() == 1) {

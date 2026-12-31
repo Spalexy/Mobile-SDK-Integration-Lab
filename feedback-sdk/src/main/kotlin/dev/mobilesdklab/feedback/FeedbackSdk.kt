@@ -5,13 +5,30 @@ class FeedbackSdk {
     private var activeInteraction: FeedbackInteraction? = null
 
     /** Opens a fresh interaction, or returns null while another is open. */
-    fun open(onResult: (FeedbackResult) -> Unit): FeedbackInteraction? {
+    fun open(onResult: (FeedbackResult) -> Unit): FeedbackInteraction? =
+        openInteraction(null, {}, onResult)
+
+    /** Opens with a fixed scenario and best-effort diagnostic notifications on the main thread. */
+    fun open(
+        scenario: FeedbackScenario,
+        onDiagnostic: (FeedbackDiagnostic) -> Unit,
+        onResult: (FeedbackResult) -> Unit,
+    ): FeedbackInteraction? = openInteraction(scenario, onDiagnostic, onResult)
+
+    private fun openInteraction(
+        scenario: FeedbackScenario?,
+        onDiagnostic: (FeedbackDiagnostic) -> Unit,
+        onResult: (FeedbackResult) -> Unit,
+    ): FeedbackInteraction? {
         if (activeInteraction != null) return null
 
-        return FeedbackInteraction { result ->
+        val interaction = FeedbackInteraction(scenario, onDiagnostic) { result ->
             activeInteraction = null
             onResult(result)
-        }.also { activeInteraction = it }
+        }
+        activeInteraction = interaction
+        interaction.reportOpen()
+        return interaction
     }
 }
 

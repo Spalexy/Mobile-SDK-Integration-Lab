@@ -2,11 +2,11 @@
 
 Mobile SDK Integration Lab is an Android QA portfolio project. It explores how a host app can launch an embedded feedback form and reliably learn how the interaction ended. The demo makes integration defects visible, including duplicate results, lost input after an error, and stale state when the form opens again.
 
-**Status — Stage 1 implemented and verified on Android API 37.** The Host App launches the Feedback SDK form and displays the latest outcome and a running result count. The debug AAR, host APK, and instrumentation APK build on JDK 17 with Android SDK Platform 35. All 12 Stage 1 requirements passed, with 11 JVM tests and 6 instrumented tests passing. Device checks on API 23 and 35 and test clipboard isolation remain open. See the [verification report](docs/stage-1-verification.md) for evidence and limitations.
+**Status — Stage 2 Integration Playground.** All seven Stage 2 criteria passed on API 37. All 15 JVM tests and 10 instrumentation tests passed. The four Host App tests also passed in airplane mode. API 23 and 35 device coverage and clipboard isolation for the existing SDK paste tests remain open. See the [Stage 2 verification report](docs/stage-2-verification.md).
 
 ## Demo flow
 
-Choose a submission preset in the Host App, open the form, select one rating from 1 to 5, optionally add a comment of up to 1,000 characters, and submit. The SDK shows progress and the simulated outcome. After the form closes, the host displays the result for that interaction. **Fail once, then succeed** resets for each form opening.
+Choose **Always succeed**, **Always fail**, or **Fail once, then succeed** and a delay of **250 ms**, **1 s**, or **5 s**. Open the form, select a rating from 1 to 5, and optionally add a comment of up to 1,000 characters. Close before submitting to see cancellation, or submit and inspect the live state and attempt count. **Show timeline** expands event details. On close, the host records the result and updates its running count. Reopen to replay the same setup or clear the last timeline with **Clear diagnostics**.
 
 | Component | Responsibility |
 | --- | --- |
@@ -22,11 +22,10 @@ Use JDK 17 and Android SDK Platform 35. The included Gradle Wrapper pins Gradle 
 ```sh
 ./gradlew --version
 ./gradlew :feedback-sdk:assembleDebug :host-app:assembleDebug
-./gradlew :feedback-sdk:testDebugUnitTest
-./gradlew :feedback-sdk:connectedUiTestAndroidTest
+./gradlew :feedback-sdk:testDebugUnitTest :host-app:testDebugUnitTest lintDebug
 ```
 
-The last command requires a connected Android device or emulator and uses the SDK's dedicated `uiTest` build type. See the [integration contract](docs/integration-contract.md) for emulator checks.
+For device tests, see the [Stage 2 verification report](docs/stage-2-verification.md). The SDK suite uses the dedicated `uiTest` build type and the host suite launches the actual Host App.
 
 ## Scope by stage
 
