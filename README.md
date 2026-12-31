@@ -2,7 +2,7 @@
 
 Mobile SDK Integration Lab is an Android QA portfolio project. It explores how a host app can launch an embedded feedback form and reliably learn how the interaction ended. The demo makes integration defects visible, including duplicate results, lost input after an error, and stale state when the form opens again.
 
-**Status — Stage 2 Integration Playground.** All seven Stage 2 criteria passed on API 37. All 15 JVM tests and 10 instrumentation tests passed. The four Host App tests also passed in airplane mode. API 23 and 35 device coverage and clipboard isolation for the existing SDK paste tests remain open. See the [Stage 2 verification report](docs/stage-2-verification.md).
+**Status — Stage 2 Integration Playground.** All seven Stage 2 criteria passed on API 37. All 15 JVM tests and 10 instrumentation tests passed, and both instrumentation suites also passed on API 23 and API 35. The four Host App tests also passed in airplane mode. The SDK paste tests use an in-memory clipboard and do not write to the device clipboard. See the [Stage 2 verification report](docs/stage-2-verification.md).
 
 ## Demo flow
 

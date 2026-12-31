@@ -12,7 +12,7 @@ The packaged manifests contain the Compose test Activity only in the instrumenta
 
 ## Requirements matrix
 
-The matrix contains 12 PASS. PASS means the listed checks produced the expected observations. API 23 and 35 device compatibility and the open clipboard-isolation finding remain separate follow-up items.
+The matrix contains 12 PASS. PASS means the listed checks produced the expected observations. API 23 and 35 device compatibility and clipboard isolation were closed in the follow-up run described below.
 
 | Requirement | Status | Evidence and observation |
 | --- | --- | --- |
@@ -44,8 +44,17 @@ The matrix contains 12 PASS. PASS means the listed checks produced the expected 
 
 - P1 layout and IME, PASS. Entered a 16-line comment with the keyboard open, scrolled to Submit, submitted, and observed the keyboard hidden on the success screen.
 - P1 Back and duplicate submission, PASS. The host stayed in the form when the Back key or an edge gesture was sent during Pending. The same gesture cancelled Editing and returned Failed after an error in separate interactions. Compose also kept the form in Pending when Back was sent with a deliberately unfinished attempt.
-- P1 build compatibility, PASS for Platform 35 builds and API 37 execution. Device checks on API 23 and 35 were NOT_RUN because no image or device for either was available for the run.
+- P1 build compatibility, PASS. Platform 35 builds succeeded, and the instrumentation suites passed on API 23, 35, and 37.
 - P2 count and scheduler, PASS. Compose and JVM checks covered the committed draft and count through edits and retry. The scheduler instrumentation test confirmed the real delay, main looper, and one delivery.
 - P2 Pending regression test, PASS. In a temporary project copy, hiding the comment field during Pending caused the strengthened test to fail at the field visibility assertion.
-- P2 clipboard isolation remains open. The Unicode paste tests use synthetic text and currently write to the emulator clipboard.
+- P2 clipboard isolation, PASS. `FeedbackFormUiTest` injects an in-memory `ClipboardManager` through `LocalClipboardManager`, so the Unicode paste tests no longer write to the emulator clipboard. All six SDK instrumentation tests passed on API 23, 35, and 37.
 - The first Compose run failed before exercising the form because transitive Espresso called a removed Android 17 API. Pinning Espresso 3.7.0 in the test configuration resolved that failure. No production dependency or behavior change was needed.
+
+## Follow-up closure
+
+The remaining items were closed with JDK 17, Gradle 8.9, and Android SDK Platform 35 using fresh `google_apis` ARM64 emulators for API 23 and API 35 (`Medium_Phone_API_23` and `Medium_Phone_API_35`):
+
+- Built the debug SDK AAR, Host App APK, SDK `uiTest` instrumentation APK, and Host App instrumentation APK.
+- Installed the Host App and both instrumentation APKs on each emulator and ran both runners. All 6 SDK instrumentation tests and all 4 Host App tests passed on API 23 and API 35.
+- Re-ran the 6 SDK instrumentation tests on `Medium_Phone_API_37.0` with the in-memory clipboard; all passed.
+- The 15 JVM tests and `lintDebug` passed (no errors).

@@ -2,7 +2,7 @@
 
 **Approved for implementation.** The seven criteria below are the Stage 2 acceptance baseline.
 
-The Playground lets a reviewer run repeatable feedback scenarios in the Android Host App and inspect the SDK state, local submission attempts, and terminal result delivery. It builds on the [Stage 1 integration contract](integration-contract.md). Stage 1 recorded 12 of 12 requirements passing on API 37, with 11 JVM tests and 6 instrumented tests. Device checks on API 23 and 35 and test clipboard isolation are open in the [Stage 1 report](stage-1-verification.md).
+The Playground lets a reviewer run repeatable feedback scenarios in the Android Host App and inspect the SDK state, local submission attempts, and terminal result delivery. It builds on the [Stage 1 integration contract](integration-contract.md). Stage 1 recorded 12 of 12 requirements passing on API 37, with 11 JVM tests and 6 instrumented tests. All 6 instrumented tests also passed on API 23 and 35, and test clipboard isolation is resolved with an in-memory clipboard in the [Stage 1 report](stage-1-verification.md).
 
 ## Scope and ownership
 

@@ -1,6 +1,8 @@
 package dev.mobilesdklab.feedback
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.ClipboardManager
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
@@ -31,7 +33,8 @@ class FeedbackFormUiTest {
     private val results = mutableListOf<FeedbackResult>()
     private val interaction = checkNotNull(FeedbackSdk().open { results.add(it) })
     private val attempts = mutableListOf<SubmissionAttempt>()
-    private lateinit var setClipboard: (String) -> Unit
+    private val clipboard = InMemoryClipboardManager()
+    private val setClipboard: (String) -> Unit = { clipboard.setText(AnnotatedString(it)) }
 
     @Test
     fun changedRatingSubmitsOnceAndBackKeepsPendingFormOpen() {
@@ -150,10 +153,10 @@ class FeedbackFormUiTest {
     private fun showForm(selectRating: Boolean = true) {
         compose.setContent {
             @Suppress("DEPRECATION")
-            val clipboard = LocalClipboardManager.current
-            setClipboard = { clipboard.setText(AnnotatedString(it)) }
-            MaterialTheme {
-                FeedbackForm(interaction, onSubmit = { attempts.add(it) })
+            CompositionLocalProvider(LocalClipboardManager provides clipboard) {
+                MaterialTheme {
+                    FeedbackForm(interaction, onSubmit = { attempts.add(it) })
+                }
             }
         }
         if (selectRating) compose.onNodeWithText("4 out of 5").performClick()
@@ -165,4 +168,16 @@ class FeedbackFormUiTest {
     }
 
     private fun comment() = compose.onNodeWithTag(FEEDBACK_COMMENT_TAG)
+
+    private class InMemoryClipboardManager : ClipboardManager {
+        private var text: AnnotatedString? = null
+
+        override fun setText(annotatedString: AnnotatedString) {
+            text = annotatedString
+        }
+
+        override fun getText(): AnnotatedString? = text
+
+        override fun hasText(): Boolean = text != null
+    }
 }
