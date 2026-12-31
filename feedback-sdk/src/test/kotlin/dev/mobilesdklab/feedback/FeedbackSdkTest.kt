@@ -12,6 +12,62 @@ class FeedbackSdkTest {
     private val interaction = checkNotNull(sdk.open { results.add(it) })
 
     @Test
+    fun diagnosticObserverCannotReopenUntilResultCallbackReleasesSlot() {
+        val sdk = FeedbackSdk()
+        val diagnostics = mutableListOf<FeedbackDiagnostic>()
+        val diagnosticOpens = mutableListOf<FeedbackInteraction?>()
+        val diagnosticsAtResult = mutableListOf<FeedbackDiagnostic>()
+        val originalResults = mutableListOf<FeedbackResult>()
+        val nextResults = mutableListOf<FeedbackResult>()
+        var reopened: FeedbackInteraction? = null
+        val original = checkNotNull(sdk.open(FeedbackScenario(), onDiagnostic = { event ->
+            diagnostics.add(event)
+            diagnosticOpens.add(sdk.open { error("Unexpected diagnostic interaction result") })
+        }) { result ->
+            diagnosticsAtResult.addAll(diagnostics)
+            originalResults.add(result)
+            reopened = sdk.open { nextResults.add(it) }
+        })
+        original.selectRating(2)
+        val originalAttempt = checkNotNull(original.submit())
+        original.complete(originalAttempt, succeeded = true)
+        assertTrue(original.close())
+
+        assertEquals(
+            listOf(
+                FeedbackDiagnostic.Opened,
+                FeedbackDiagnostic.StateChanged(FeedbackState.Editing),
+                FeedbackDiagnostic.StateChanged(FeedbackState.Pending),
+                FeedbackDiagnostic.AttemptStarted(1),
+                FeedbackDiagnostic.AttemptCompleted(1, true),
+                FeedbackDiagnostic.StateChanged(FeedbackState.Succeeded),
+                FeedbackDiagnostic.StateChanged(FeedbackState.Closed),
+                FeedbackDiagnostic.FormClosed,
+            ),
+            diagnosticsAtResult,
+        )
+        assertEquals(List(diagnosticsAtResult.size) { null }, diagnosticOpens)
+        assertEquals(listOf(FeedbackResult.Submitted), originalResults)
+        val next = checkNotNull(reopened)
+        assertEquals(FeedbackState.Editing, next.state)
+        assertNull(next.rating)
+        next.selectRating(5)
+        val nextAttempt = checkNotNull(next.submit())
+
+        assertFalse(original.close())
+        original.complete(originalAttempt, succeeded = false)
+        next.complete(originalAttempt, succeeded = false)
+        assertNull(sdk.open {})
+        assertEquals(FeedbackState.Pending, next.state)
+        assertTrue(nextResults.isEmpty())
+        next.complete(nextAttempt, succeeded = true)
+        assertTrue(next.close())
+        assertEquals(diagnosticsAtResult, diagnostics)
+        assertEquals(listOf(FeedbackResult.Submitted), originalResults)
+        assertEquals(listOf(FeedbackResult.Submitted), nextResults)
+    }
+
+    @Test
     fun repeatedOpenAndCloseDeliverOneCancellationAndAllowFreshOpen() {
         assertNull(sdk.open { error("A second interaction was opened") })
         interaction.updateComment("Demo")

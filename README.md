@@ -2,7 +2,7 @@
 
 Mobile SDK Integration Lab is an Android QA portfolio project. It explores how a host app can launch an embedded feedback form and reliably learn how the interaction ended. The demo makes integration defects visible, including duplicate results, lost input after an error, and stale state when the form opens again.
 
-**Status — Stage 2 Integration Playground.** All seven Stage 2 criteria passed on API 37. All 15 JVM tests and 10 instrumentation tests passed, and both instrumentation suites also passed on API 23 and API 35. The four Host App tests also passed in airplane mode. The SDK paste tests use an in-memory clipboard and do not write to the device clipboard. See the [Stage 2 verification report](docs/stage-2-verification.md).
+**Status — Stage 3 QA scenario design (documentation).** [Risk-based scenarios and requirements traceability](docs/stage-3-qa-scenarios.md) map 19 acceptance criteria to historical evidence and additional planned checks. The Stage 3 follow-up passed 16 JVM tests and three targeted instrumentation tests on API 37. See the [follow-up results](docs/stage-3-qa-scenarios.md#recorded-evidence-and-release-gate). Stage 2 Integration Playground: All seven Stage 2 criteria passed on API 37. All 15 JVM tests and 10 instrumentation tests passed, and both instrumentation suites also passed on API 23 and API 35. The four Host App tests also passed in airplane mode. The SDK paste tests use an in-memory clipboard and do not write to the device clipboard. See the [Stage 2 verification report](docs/stage-2-verification.md).
 
 ## Demo flow
 
@@ -34,7 +34,7 @@ For device tests, see the [Stage 2 verification report](docs/stage-2-verificatio
 | 0 | Requirements, integration design, and risk-based QA planning. |
 | 1 | Android host and SDK with local success, cancellation, and failure paths. |
 | 2 | Integration Playground for selecting demo scenarios interactively. |
-| 3 | Detailed QA scenarios linked to the requirement IDs. |
+| 3 | [Risk-based QA scenarios and requirement traceability](docs/stage-3-qa-scenarios.md). |
 | 4–9 | Candidate extensions covering external integrations, state recovery, and release compatibility. |
 
 See the [draft requirements and acceptance criteria](docs/requirements.md) for the Stage 1 baseline, working assumptions, and later risks.
