@@ -6,7 +6,7 @@ Scope and expected behavior are defined in the [Stage 4 requirements](stage-4-re
 
 The offline Gradle pass built the SDK debug AAR, both Host App APKs and the Host App test APK. All 20 JVM tests passed, including four new tests. Lint reported zero errors and eight warnings, including the expected API 24 minimum for the debug network security configuration. The Host App offers HTTP only where Android applies that configuration.
 
-| Requirement | Observed evidence | Remaining device coverage |
+| Requirement | Initial observed evidence | Initial remaining device coverage |
 | --- | --- | --- |
 | HTTP-01 | `LoopbackFeedbackTest.statusAndTransportMatrixUsesOneRequestPerAttempt` captured the POST path, body and header at MockWebServer. The client recognized the canonical success and delayed success responses. | Host receipt replay verified separately below; slow success in Host UI remains planned. |
 | HTTP-02 | The same matrix distinguished 400, 401 and 500 with one request per attempt. `definitiveFailureAllowsEditAndRateLimitBlocksRetry` verified edits and a fresh key after rejection. | Inspect failure messages and edit/retry behavior on device. |
@@ -27,6 +27,18 @@ After the Mac connection was restored, installed the existing debug Host APK and
 | `PlaygroundTest` | **4/4 PASS** | Local-mode regression including success, failure/retry, replay/reset and cancellation. `OK (4 tests)`, 27.288 s. |
 
 The dedicated AVD was stopped after each attempt; no other device was targeted. No rebuild or additional JVM run was required. These six tests establish the actual debug Host paths on API 37 and do not constitute a full new device matrix. The other HTTP response types are covered by the JVM/MockWebServer tests; their individual Host UI walkthroughs, diagnostic/log privacy, external network rejection, SDK-only instrumentation and other API levels were not rerun. Real network backend and auth remain out of scope.
+
+## Stage 4 closing pass
+
+The offline Gradle pass rebuilt both Host variants, the SDK AAR and the Host/SDK test APKs. All 20 JVM tests passed. Android Lint reported zero errors and eight warnings. Both APK manifests were inspected directly. The release APK had no INTERNET permission or loopback configuration. The debug APK denied cleartext by default and allowed only `127.0.0.1`.
+
+On API 37 the added scenarios covered slow success, retry after HTTP 429, disconnect after record, and local policy queries for loopback and two non-loopback hosts. The policy test made no external requests. The disconnect test checked a synthetic draft was absent from the expanded timeline. A snapshot of emulator Logcat after the run contained no occurrence of that marker. This was a sampled device check. The SDK diagnostics contract and fixture storage were also inspected in source.
+
+The first added Host HTTP run failed its definitive error case. A second run identified the cause. Resource merging gave the Host fixture labels precedence over SDK messages with the same resource names. The SDK HTTP strings now use the `feedback_http_` prefix. The corrected API 37 test passed through all three responses, verified the edited payload remained in the form after Retry, and observed one Failed outcome per close. One intervening runner crash produced no result. The failing and crashed runs are excluded from PASS totals. On the diagnostic run the unchanged local Host suite passed 4/4, and the SDK form and scheduler suites passed 7/7.
+
+API 35 passed two debug checks for slow success and the Android cleartext policy. A temporary release APK signed with the local debug key passed a separate launcher smoke on API 35. In the ordinary UI, the HTTP option was absent and local submission produced one `Submitted` result. The two release instrumentation launches reported a runner crash, so release evidence comes from the launcher smoke and APK inspection.
+
+The dedicated API 23 AVD also passed the targeted local fallback test. The debug build exposed no HTTP mode and one local submission reached the Host as `Submitted`. Across these runs, HTTP-01 through HTTP-06 have device and supporting JVM or artifact evidence. The Stage 4 gate is closed.
 
 ## Reproduce
 

@@ -2,7 +2,9 @@
 
 Mobile SDK Integration Lab is an Android QA portfolio project. It explores how a host app can launch an embedded feedback form and reliably learn how the interaction ended. The demo makes integration defects visible, including duplicate results, lost input after an error, and stale state when the form opens again.
 
-**Status — Stage 4 Loopback HTTP.** The debug Host App can exercise real HTTP against an embedded loopback fixture. Stage 4 verification: 20/20 JVM tests and 6/6 targeted API 37 Host instrumentation tests (2 HTTP, 4 local-mode regression); debug/release builds and lint passed. See the [HTTP contract](docs/stage-4-requirements.md) and [verification report](docs/stage-4-verification.md).
+**Status — Stage 5 regression automation.** The latest run passed 21 JVM and 18 API 37 instrumentation checks. Run `bash scripts/verify.sh` for build and JVM checks, or select a dedicated emulator for device coverage. See the [automation guide and traceability matrix](docs/stage-5-automation.md).
+
+**Stage 4 Loopback HTTP.** The debug Host App exercises actual HTTP, errors and replay against an embedded loopback fixture. The closing pass covers HTTP-01 through HTTP-06. See the [HTTP contract](docs/stage-4-requirements.md) and [verification report](docs/stage-4-verification.md).
 
 **Stage 3 QA scenario design.** [Risk-based scenarios and requirements traceability](docs/stage-3-qa-scenarios.md) map 19 acceptance criteria to historical evidence and additional planned checks. The Stage 3 follow-up passed 16 JVM tests and three targeted instrumentation tests on API 37. See the [follow-up results](docs/stage-3-qa-scenarios.md#recorded-evidence-and-release-gate). Stage 2 Integration Playground: All seven Stage 2 criteria passed on API 37. All 15 JVM tests and 10 instrumentation tests passed, and both instrumentation suites also passed on API 23 and API 35. The four Host App tests also passed in airplane mode. The SDK paste tests use an in-memory clipboard and do not write to the device clipboard. See the [Stage 2 verification report](docs/stage-2-verification.md).
 
@@ -29,7 +31,7 @@ Use JDK 17 and Android SDK Platform 35. The included Gradle Wrapper pins Gradle 
 ./gradlew :feedback-sdk:testDebugUnitTest :host-app:testDebugUnitTest lintDebug
 ```
 
-For device tests, see the [Stage 2 verification report](docs/stage-2-verification.md). The SDK suite uses the dedicated `uiTest` build type and the host suite launches the actual Host App.
+For a device run, follow the [Stage 5 automation guide](docs/stage-5-automation.md). The SDK suite uses the dedicated `uiTest` build type and the Host suite launches the actual app.
 
 ## Scope by stage
 
@@ -40,6 +42,7 @@ For device tests, see the [Stage 2 verification report](docs/stage-2-verificatio
 | 2 | Integration Playground for selecting demo scenarios interactively. |
 | 3 | [Risk-based QA scenarios and requirement traceability](docs/stage-3-qa-scenarios.md). |
 | 4 | [Loopback HTTP and failure recovery](docs/stage-4-requirements.md). |
-| 5–9 | Candidate extensions covering external integrations, state recovery, and release compatibility. |
+| 5 | [Risk-based regression automation](docs/stage-5-automation.md). |
+| 6–9 | Candidate extensions covering external integrations, state recovery, and release compatibility. |
 
 See the [draft requirements and acceptance criteria](docs/requirements.md) for the Stage 1 baseline, working assumptions, and later risks.

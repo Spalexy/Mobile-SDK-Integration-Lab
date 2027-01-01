@@ -133,18 +133,18 @@ internal fun FeedbackForm(
             if (failed) {
                 FeedbackStatus(when (interaction.httpFailure) {
                     null -> R.string.feedback_error
-                    HttpFeedbackStatus.Rejected -> R.string.http_rejected
-                    HttpFeedbackStatus.Unauthorized -> R.string.http_unauthorized
+                    HttpFeedbackStatus.Rejected -> R.string.feedback_http_rejected
+                    HttpFeedbackStatus.Unauthorized -> R.string.feedback_http_unauthorized
                     HttpFeedbackStatus.RateLimited -> when {
-                        !interaction.retryBlocked -> R.string.http_rate_ready
-                        interaction.retryWaitMillis() == null -> R.string.http_rate_unavailable
-                        else -> R.string.http_rate_wait
+                        !interaction.retryBlocked -> R.string.feedback_http_rate_ready
+                        interaction.retryWaitMillis() == null -> R.string.feedback_http_rate_unavailable
+                        else -> R.string.feedback_http_rate_wait
                     }
-                    HttpFeedbackStatus.ServerError -> R.string.http_server_error
-                    HttpFeedbackStatus.Uncertain -> R.string.http_uncertain
+                    HttpFeedbackStatus.ServerError -> R.string.feedback_http_server_error
+                    HttpFeedbackStatus.Uncertain -> R.string.feedback_http_uncertain
                     HttpFeedbackStatus.Accepted -> R.string.feedback_error
                 })
-                if (interaction.draftLocked) FeedbackStatus(R.string.http_draft_locked)
+                if (interaction.draftLocked) FeedbackStatus(R.string.feedback_http_draft_locked)
             }
 
             Button(
