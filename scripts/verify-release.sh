@@ -167,40 +167,33 @@ for expected in \
 done
 verify_checksums "$metadata"
 
-javap_bin=javap
-if [[ -n "${JAVA_HOME:-}" && -x "$JAVA_HOME/bin/javap" ]]; then
-    javap_bin="$JAVA_HOME/bin/javap"
-fi
-extract_public_api() {
-    local jar=$1
-    local output=$2
-    local entry class
-    : > "$output"
-    while IFS= read -r entry; do
-        [[ "$entry" == dev/mobilesdklab/feedback/*.class ]] || continue
-        class=${entry%.class}
-        class=${class//\//.}
-        "$javap_bin" -public -s -classpath "$jar" "$class" >> "$output"
-    done < <(unzip -Z1 "$jar" | sort)
-}
-extract_public_api "$tmp/classes-1.0.0.jar" "$tmp/api-1.0.0.txt"
-extract_public_api "$tmp/classes-1.1.0.jar" "$tmp/api-1.1.0.txt"
-while IFS= read -r line; do
-    [[ -z "$line" || "$line" == "Compiled from "* ]] && continue
-    if ! grep -Fxq "$line" "$tmp/api-1.1.0.txt"; then
-        echo "SDK 1.1.0 removed public 1.0.0 API: $line" >&2
-        exit 4
-    fi
-done < "$tmp/api-1.0.0.txt"
-if grep -q 'openWithInitialRating' "$tmp/api-1.0.0.txt"; then
+javap_bin=${JAVA_HOME:+$JAVA_HOME/bin/}javap
+bash scripts/check-jvm-abi.sh "$tmp/classes-1.0.0.jar" "$tmp/classes-1.1.0.jar"
+for version in "${sdk_versions[@]}"; do
+    "$javap_bin" -public -classpath "$tmp/classes-$version.jar" dev.mobilesdklab.feedback.FeedbackSdk \
+        > "$tmp/sdk-api-$version.txt"
+done
+if grep -Fq ' openWithInitialRating(' "$tmp/sdk-api-1.0.0.txt"; then
     echo 'Frozen SDK 1.0.0 unexpectedly contains the 1.1.0 API' >&2
     exit 4
 fi
-if ! grep -q 'openWithInitialRating' "$tmp/api-1.1.0.txt"; then
+if ! grep -Fq ' openWithInitialRating(' "$tmp/sdk-api-1.1.0.txt"; then
     echo 'SDK 1.1.0 is missing the additive openWithInitialRating API' >&2
     exit 4
 fi
-echo 'Validated SDK 1.1.0 keeps all 1.0.0 public API and adds openWithInitialRating'
+echo 'Validated owner-qualified JVM ABI and additive FeedbackSdk.openWithInitialRating'
+
+echo 'Compiling a legacy JVM consumer once against SDK 1.0.0'
+"${gradle[@]}" --init-script scripts/release-probe/classpath.gradle \
+    :feedback-sdk:writeReleaseProbeClasspath -PreleaseProbeClasspath="$tmp/probe-classpath"
+probe_classpath=$(cat "$tmp/probe-classpath")
+mkdir "$tmp/probe"
+"${JAVA_HOME:+$JAVA_HOME/bin/}javac" -cp "$tmp/classes-1.0.0.jar:$probe_classpath" \
+    -d "$tmp/probe" scripts/release-probe/LegacySdkProbe.java
+for version in "${sdk_versions[@]}"; do
+    "${JAVA_HOME:+$JAVA_HOME/bin/}java" -cp "$tmp/probe:$tmp/classes-$version.jar:$probe_classpath" \
+        LegacySdkProbe "$tmp/classes-$version.jar"
+done
 
 deps=$("${gradle[@]}" :host-app:dependencies --configuration debugRuntimeClasspath \
     -PuseMavenSdk=true -PfeedbackSdkVersion=1.1.0)

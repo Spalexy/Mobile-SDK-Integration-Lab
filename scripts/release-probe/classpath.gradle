@@ -1,0 +1,14 @@
+// Use the Android unit test runtime dependencies without the project SDK under test.
+gradle.projectsEvaluated {
+    def sdk = rootProject.project(':feedback-sdk')
+    sdk.tasks.register('writeReleaseProbeClasspath') {
+        doLast {
+            def buildPrefix = sdk.layout.buildDirectory.get().asFile.canonicalPath + File.separator
+            def jars = sdk.tasks.named('testDebugUnitTest', Test).get().classpath.files.findAll {
+                it.isFile() && it.name.endsWith('.jar') && !it.canonicalPath.startsWith(buildPrefix)
+            }
+            new File(sdk.providers.gradleProperty('releaseProbeClasspath').get()).text =
+                jars.join(File.pathSeparator)
+        }
+    }
+}
