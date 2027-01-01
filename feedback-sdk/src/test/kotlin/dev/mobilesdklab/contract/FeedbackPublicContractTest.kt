@@ -13,6 +13,11 @@ import org.junit.Test
 
 class FeedbackPublicContractTest {
     @Test
+    fun sdkReportsItsBuildVersion() {
+        assertTrue(FeedbackSdk.VERSION.matches(Regex("""\d+\.\d+\.\d+""")))
+    }
+
+    @Test
     fun allOpenOverloadsShareOneSlotWithoutNotifyingRejectedCallers() {
         val endpoint = LoopbackFeedbackEndpoint(1234, "success")
         val scenario = FeedbackScenario()

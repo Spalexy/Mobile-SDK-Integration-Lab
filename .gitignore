@@ -17,5 +17,8 @@ captures/
 .env.*
 *.hprof
 
+# Local Maven repository for release verification
+/local-maven/
+
 # Local agent instructions
 /AGENTS.md

@@ -2,6 +2,11 @@ package dev.mobilesdklab.feedback
 
 /** One foreground SDK instance per host. Interact with it on the main thread. */
 class FeedbackSdk {
+    companion object {
+        /** Artifact version included in this build of the SDK. */
+        val VERSION: String = BuildConfig.FEEDBACK_SDK_VERSION
+    }
+
     private var activeInteraction: FeedbackInteraction? = null
 
     /** Opens a fresh interaction, or returns null while another is open. */

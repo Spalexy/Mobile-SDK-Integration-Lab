@@ -63,6 +63,7 @@
     <string name="entry_disabled">Feedback is disabled.</string>
     <string name="entry_signed_out">Select a synthetic user first.</string>
     <string name="entry_already_open">Feedback is already open.</string>
+    <string name="sdk_version">SDK version: %1$s</string>
     <string name="analytics_title">Analytics fixture</string>
     <string name="analytics_available">Analytics available</string>
     <string name="analytics_fail">Analytics unavailable</string>

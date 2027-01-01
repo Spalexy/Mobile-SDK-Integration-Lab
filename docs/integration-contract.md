@@ -24,6 +24,12 @@ The Host can call `FeedbackSdk.abandon(interaction)` on the main thread to revok
 
 The Host keeps the live SDK instance in its Activity ViewModel through configuration changes. See the [mobile integration contract](stage-6-requirements.md) for entry routing, process recreation and analytics.
 
+## Stage 7 versioning and compatibility
+
+The SDK publishes as `dev.mobilesdklab:feedback-sdk:<version>` to the repository-local Maven directory when `:feedback-sdk:publishReleasePublicationToLocalRepository` runs. `feedbackSdkVersion` sets the artifact and `FeedbackSdk.VERSION`; the Host reads that value without depending on Host internals. `useMavenSdk=true` switches the Host dependency from the Gradle project to the published AAR.
+
+Supported releases currently pair Host `1.0.0` (`versionCode` 1) and `1.1.0` (`versionCode` 2) with SDK `1.0.0` and `1.1.0`. Both SDK versions preserve the public API described above. See the [Stage 7 requirements](stage-7-requirements.md) and [verification report](stage-7-verification.md) for the tested matrix and local update and rollback procedure.
+
 ## State transitions
 
 | Current state | Event | Outcome |

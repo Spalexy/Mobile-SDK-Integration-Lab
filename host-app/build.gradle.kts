@@ -12,8 +12,8 @@ android {
         applicationId = "dev.mobilesdklab.host"
         minSdk = 23
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = providers.gradleProperty("hostVersionCode").orElse("2").get().toInt()
+        versionName = providers.gradleProperty("hostVersionName").orElse("1.1.0").get()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -31,8 +31,15 @@ kotlin {
     }
 }
 
+val useMavenSdk = providers.gradleProperty("useMavenSdk").orElse("false").get().toBoolean()
+val sdkVersion = providers.gradleProperty("feedbackSdkVersion").orElse("1.1.0").get()
+
 dependencies {
-    implementation(project(":feedback-sdk"))
+    if (useMavenSdk) {
+        implementation("dev.mobilesdklab:feedback-sdk:$sdkVersion")
+    } else {
+        implementation(project(":feedback-sdk"))
+    }
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)
     implementation("androidx.activity:activity-compose:1.10.0")

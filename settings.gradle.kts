@@ -11,6 +11,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven {
+            name = "LocalMaven"
+            url = uri(settingsDir.resolve("local-maven"))
+        }
     }
 }
 

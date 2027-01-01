@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.mobilesdklab.feedback.FeedbackSdk
 
 @Composable
 internal fun IntegrationControls(model: MobileIntegration, modifier: Modifier) {
@@ -21,6 +22,7 @@ internal fun IntegrationControls(model: MobileIntegration, modifier: Modifier) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(stringResource(R.string.integration_controls), style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.sdk_version, FeedbackSdk.VERSION))
         TextButton(onClick = { model.controlsVisible = false }) {
             Text(stringResource(R.string.leave_integration_controls))
         }

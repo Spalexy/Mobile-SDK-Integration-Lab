@@ -1,8 +1,15 @@
+import org.gradle.api.publish.maven.MavenPublication
+
 plugins {
     id("com.android.library")
+    id("maven-publish")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val sdkVersion = providers.gradleProperty("feedbackSdkVersion").orElse("1.1.0").get()
+group = "dev.mobilesdklab"
+version = sdkVersion
 
 android {
     namespace = "dev.mobilesdklab.feedback"
@@ -11,8 +18,15 @@ android {
     defaultConfig {
         minSdk = 23
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "FEEDBACK_SDK_VERSION", "\"$sdkVersion\"")
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+    publishing {
+        singleVariant("release")
+    }
     testOptions { targetSdk = 35 }
     testBuildType = "uiTest"
 
@@ -54,4 +68,23 @@ dependencies {
 dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+}
+
+afterEvaluate {
+    publishing {
+        publications {
+            create<MavenPublication>("release") {
+                from(components["release"])
+                groupId = "dev.mobilesdklab"
+                artifactId = "feedback-sdk"
+                version = sdkVersion
+            }
+        }
+        repositories {
+            maven {
+                name = "local"
+                url = uri(rootProject.layout.projectDirectory.dir("local-maven"))
+            }
+        }
+    }
 }

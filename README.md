@@ -2,7 +2,9 @@
 
 Mobile SDK Integration Lab is an Android QA portfolio project. It explores how a host app can launch an embedded feedback form and reliably learn how the interaction ended. The demo makes integration defects visible, including duplicate results, lost input after an error, and stale state when the form opens again.
 
-**Status — Stage 6 mobile integration.** Open **Integration controls** to change the feature flag fixture, switch synthetic users, or inspect analytics. The demo supports a versioned custom deep link and retains a live form through rotation in the same process. The API 37 run passed 24 JVM and 23 device checks, plus a process-death smoke. See the [mobile contract](docs/stage-6-requirements.md) and [verification report](docs/stage-6-verification.md).
+**Status — Stage 7 SDK versioning.** The Feedback SDK publishes independently to local Maven as `dev.mobilesdklab:feedback-sdk:1.0.0` and `1.1.0`. All four Host/SDK version pairs passed on API 37, along with in-place Host update, SDK rollback and full rollback. **Integration controls** shows the embedded SDK version. See the [versioning requirements](docs/stage-7-requirements.md) and [verification report](docs/stage-7-verification.md).
+
+**Stage 6 mobile integration.** Open **Integration controls** to change the feature flag fixture, switch synthetic users, or inspect analytics. The demo supports a versioned custom deep link and retains a live form through rotation in the same process. The API 37 run passed 24 JVM and 23 device checks, plus a process-death smoke. See the [mobile contract](docs/stage-6-requirements.md) and [verification report](docs/stage-6-verification.md).
 
 **Stage 5 regression automation.** The latest run passed 21 JVM and 18 API 37 instrumentation checks. Run `bash scripts/verify.sh` for build and JVM checks, or select a dedicated emulator for device coverage. See the [automation guide and traceability matrix](docs/stage-5-automation.md).
 
@@ -31,9 +33,11 @@ Use JDK 17 and Android SDK Platform 35. The included Gradle Wrapper pins Gradle 
 ./gradlew --version
 ./gradlew :feedback-sdk:assembleDebug :host-app:assembleDebug
 ./gradlew :feedback-sdk:testDebugUnitTest :host-app:testDebugUnitTest lintDebug
+bash scripts/verify.sh
+bash scripts/verify-release.sh
 ```
 
-For a device run, follow the [Stage 5 automation guide](docs/stage-5-automation.md). The SDK suite uses the dedicated `uiTest` build type and the Host suite launches the actual app.
+`scripts/verify-release.sh` publishes SDK releases to the local Maven directory, validates the AAR, and builds the Host/SDK compatibility matrix. Add `--emulator SERIAL AVD_NAME` to run the matrix and update/rollback checks on a dedicated test AVD. For a device run, follow the [Stage 5 automation guide](docs/stage-5-automation.md). The SDK suite uses the dedicated `uiTest` build type and the Host suite launches the actual app.
 
 ## Scope by stage
 
@@ -46,6 +50,7 @@ For a device run, follow the [Stage 5 automation guide](docs/stage-5-automation.
 | 4 | [Loopback HTTP and failure recovery](docs/stage-4-requirements.md). |
 | 5 | [Risk-based regression automation](docs/stage-5-automation.md). |
 | 6 | [Deep links, feature availability, sessions, lifecycle and analytics](docs/stage-6-requirements.md). |
-| 7–9 | Candidate extensions covering external integrations, state recovery, and release compatibility. |
+| 7 | [Independent versioned AAR, local Maven, compatibility matrix, update and rollback](docs/stage-7-requirements.md). |
+| 8–9 | Candidate extensions covering external integrations and state recovery. |
 
 See the [draft requirements and acceptance criteria](docs/requirements.md) for the Stage 1 baseline, working assumptions, and later risks.
