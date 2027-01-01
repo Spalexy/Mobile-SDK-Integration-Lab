@@ -23,6 +23,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -58,6 +59,10 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun FeedbackHost(modifier: Modifier = Modifier) {
     val sdk = remember { FeedbackSdk() }
+    val http = remember { HttpDemo() }
+    DisposableEffect(http) { onDispose { http.close() } }
+    var httpEnabled by remember { mutableStateOf(false) }
+    var fixture by remember { mutableStateOf(HttpFixture.Success) }
     var interaction by remember { mutableStateOf<FeedbackInteraction?>(null) }
     var setup by remember { mutableStateOf(FeedbackScenario()) }
     var diagnostics by remember { mutableStateOf<PlaygroundDiagnostics?>(null) }
@@ -78,14 +83,18 @@ private fun FeedbackHost(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(stringResource(R.string.playground_title), style = MaterialTheme.typography.headlineSmall)
-        Button(onClick = {
+        val endpoint = if (httpEnabled) http.endpoint(fixture) else null
+        Button(enabled = !httpEnabled || endpoint != null, onClick = {
             val session = PlaygroundDiagnostics()
-            sdk.open(setup, session::record) { result ->
+            val onResult: (FeedbackResult) -> Unit = { result ->
                 session.record(result)
                 lastResult = result
                 resultCount++
                 interaction = null
-            }?.let { opened ->
+            }
+            val opened = if (endpoint == null) sdk.open(setup, session::record, onResult)
+                else sdk.open(endpoint, session::record, onResult)
+            opened?.let {
                 lastResult = null
                 diagnostics = session
                 interaction = opened
@@ -100,6 +109,19 @@ private fun FeedbackHost(modifier: Modifier = Modifier) {
         Text(stringResource(R.string.result_count, resultCount))
         DiagnosticsPanel(diagnostics, onClear = { diagnostics = null })
 
+        if (http.available) {
+            Text(stringResource(R.string.transport), style = MaterialTheme.typography.titleMedium)
+            ScenarioOptions(listOf(false, true), httpEnabled, {
+                httpEnabled = it
+                if (it) http.start()
+            }) { if (it) R.string.transport_http else R.string.transport_local }
+        }
+        if (httpEnabled) {
+            if (endpoint == null) Text(stringResource(if (http.failed) R.string.http_start_failed else R.string.http_starting))
+            Text(stringResource(R.string.http_fixture), style = MaterialTheme.typography.titleMedium)
+            ScenarioOptions(HttpFixture.entries, fixture, { fixture = it }) { it.label }
+            return@Column
+        }
         Text(stringResource(R.string.simulation_mode), style = MaterialTheme.typography.titleMedium)
         ScenarioOptions(SimulationPreset.entries, setup.preset, { setup = setup.copy(preset = it) }) {
             when (it) {

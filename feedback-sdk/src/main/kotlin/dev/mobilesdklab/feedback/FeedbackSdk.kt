@@ -15,14 +15,22 @@ class FeedbackSdk {
         onResult: (FeedbackResult) -> Unit,
     ): FeedbackInteraction? = openInteraction(scenario, onDiagnostic, onResult)
 
+    /** Opens a demo HTTP interaction. Present it with FeedbackContent as usual. */
+    fun open(
+        endpoint: LoopbackFeedbackEndpoint,
+        onDiagnostic: (FeedbackDiagnostic) -> Unit,
+        onResult: (FeedbackResult) -> Unit,
+    ): FeedbackInteraction? = openInteraction(null, onDiagnostic, onResult, endpoint)
+
     private fun openInteraction(
         scenario: FeedbackScenario?,
         onDiagnostic: (FeedbackDiagnostic) -> Unit,
         onResult: (FeedbackResult) -> Unit,
+        endpoint: LoopbackFeedbackEndpoint? = null,
     ): FeedbackInteraction? {
         if (activeInteraction != null) return null
 
-        val interaction = FeedbackInteraction(scenario, onDiagnostic) { result ->
+        val interaction = FeedbackInteraction(scenario, onDiagnostic, endpoint) { result ->
             activeInteraction = null
             onResult(result)
         }

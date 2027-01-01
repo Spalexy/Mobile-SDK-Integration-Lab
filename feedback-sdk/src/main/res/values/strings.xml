@@ -11,4 +11,12 @@
     <string name="feedback_submit">Submit</string>
     <string name="feedback_retry">Retry</string>
     <string name="feedback_close">Close</string>
+    <string name="http_rejected">HTTP 400. Edit your feedback or retry.</string>
+    <string name="http_unauthorized">HTTP 401. The demo server rejected authorization.</string>
+    <string name="http_server_error">HTTP 500. The demo server rejected the submission.</string>
+    <string name="http_rate_wait">HTTP 429. Retry will be available after the server wait.</string>
+    <string name="http_rate_ready">HTTP 429. You can now retry.</string>
+    <string name="http_rate_unavailable">HTTP 429. No supported retry window. Close this form.</string>
+    <string name="http_uncertain">Delivery could not be confirmed.</string>
+    <string name="http_draft_locked">The draft is locked. Retry sends the same feedback, or close this form.</string>
 </resources>

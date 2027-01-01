@@ -3,17 +3,38 @@ package dev.mobilesdklab.feedback
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.util.UUID
 
 /** Handle for presenting an SDK-owned form. */
 class FeedbackInteraction internal constructor(
     private val scenario: FeedbackScenario?,
     onDiagnostic: (FeedbackDiagnostic) -> Unit,
+    internal val endpoint: LoopbackFeedbackEndpoint? = null,
     onClosed: (FeedbackResult) -> Unit,
 ) {
     private var onClosed: ((FeedbackResult) -> Unit)? = onClosed
     private var onDiagnostic: ((FeedbackDiagnostic) -> Unit)? = onDiagnostic
     private var pendingAttempt: SubmissionAttempt? = null
     private var attemptNumber = 0
+    private var lastHttpAttempt: SubmissionAttempt? = null
+    private var uncertain by mutableStateOf(false)
+    internal var httpFailure by mutableStateOf<HttpFeedbackStatus?>(null)
+        private set
+    internal var retryBlocked by mutableStateOf(false)
+        private set
+    private var retryDeadlineNanos: Long? = null
+
+    internal fun retryWaitMillis(): Long? = retryDeadlineNanos?.let {
+        ((it - System.nanoTime()).coerceAtLeast(0) + 999_999) / 1_000_000
+    }
+
+    internal fun refreshRetry() {
+        if (retryWaitMillis() == 0L) {
+            retryDeadlineNanos = null
+            retryBlocked = false
+        }
+    }
+
     private var simulator: LocalFeedbackSimulator? = null
 
     internal fun reportOpen() {
@@ -47,8 +68,8 @@ class FeedbackInteraction internal constructor(
     internal val commentCount: Int
         get() = commentDraft.count
 
-    private val isEditable: Boolean
-        get() = state == FeedbackState.Editing || state == FeedbackState.Failed
+    internal val isEditable: Boolean
+        get() = !uncertain && (state == FeedbackState.Editing || state == FeedbackState.Failed)
 
     internal fun selectRating(value: Int) {
         if (isEditable && value in 1..5) rating = value
@@ -64,10 +85,15 @@ class FeedbackInteraction internal constructor(
     }
 
     internal fun submit(): SubmissionAttempt? {
-        if (!isEditable) return null
+        if (state != FeedbackState.Editing && state != FeedbackState.Failed) return null
+        refreshRetry()
+        if (retryBlocked) return null
         val selectedRating = rating ?: return null
 
-        val attempt = SubmissionAttempt(selectedRating, comment)
+        val key = if (endpoint == null) null else lastHttpAttempt
+            ?.takeIf { it.rating == selectedRating && it.comment == comment }?.key ?: UUID.randomUUID().toString()
+        val attempt = SubmissionAttempt(selectedRating, comment, key)
+        if (endpoint != null) lastHttpAttempt = attempt
         pendingAttempt = attempt
         attemptNumber++
         transitionTo(FeedbackState.Pending)
@@ -83,6 +109,21 @@ class FeedbackInteraction internal constructor(
         transitionTo(if (succeeded) FeedbackState.Succeeded else FeedbackState.Failed)
     }
 
+    internal fun completeHttp(attempt: SubmissionAttempt, result: HttpFeedbackResult) {
+        if (pendingAttempt !== attempt) return
+
+        val succeeded = result.status == HttpFeedbackStatus.Accepted
+        httpFailure = result.status.takeUnless { succeeded }
+        uncertain = uncertain || result.status == HttpFeedbackStatus.Uncertain
+        retryBlocked = result.status == HttpFeedbackStatus.RateLimited
+        retryDeadlineNanos = result.retryAfterSeconds?.let { System.nanoTime() + it * 1_000_000_000L }
+        refreshRetry()
+        if (succeeded) lastHttpAttempt = null
+        complete(attempt, succeeded)
+    }
+
+    internal val draftLocked: Boolean get() = uncertain
+
     internal fun close(): Boolean {
         val result = when (state) {
             FeedbackState.Editing -> FeedbackResult.Cancelled
@@ -94,6 +135,7 @@ class FeedbackInteraction internal constructor(
         rating = null
         commentDraft = CommentDraft("", 0)
         simulator = null
+        lastHttpAttempt = null
         onClosed = null
         transitionTo(FeedbackState.Closed)
         emit(FeedbackDiagnostic.FormClosed)
@@ -127,4 +169,4 @@ enum class FeedbackState {
 }
 
 /** A snapshot of accepted input whose identity ties completion to this attempt. */
-internal class SubmissionAttempt(val rating: Int, val comment: String)
+internal class SubmissionAttempt(val rating: Int, val comment: String, val key: String? = null)

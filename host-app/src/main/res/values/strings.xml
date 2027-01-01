@@ -34,4 +34,19 @@
     <string name="event_attempt_failed" tools:ignore="PluralsCandidate">Attempt %1$d failed</string>
     <string name="event_attempt_succeeded" tools:ignore="PluralsCandidate">Attempt %1$d succeeded</string>
     <string name="event_result">Host received %1$s</string>
+    <string name="transport">Transport</string>
+    <string name="transport_local">Local simulator</string>
+    <string name="transport_http">Loopback HTTP (debug)</string>
+    <string name="http_fixture">HTTP scenario</string>
+    <string name="http_starting">Starting the loopback server…</string>
+    <string name="http_start_failed">Could not start the loopback server.</string>
+    <string name="http_success">200 Success</string>
+    <string name="http_bad_request">400 Bad request</string>
+    <string name="http_unauthorized">401 Unauthorized</string>
+    <string name="http_rate_limited">429 Rate limited once</string>
+    <string name="http_server_error">500 Server error</string>
+    <string name="http_timeout">Timeout after record</string>
+    <string name="http_invalid_receipt">Invalid JSON after record</string>
+    <string name="http_slow">Slow success (1.5 seconds)</string>
+    <string name="http_disconnect">Connection lost after record</string>
 </resources>

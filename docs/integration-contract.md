@@ -12,6 +12,12 @@ Call `open(scenario, onDiagnostic, onResult)` to capture the `SimulationPreset` 
 
 The diagnostic observer receives typed metadata synchronously on the main thread. The first notifications can arrive before `open` returns. Each notification is best effort. An `Exception` thrown by that observer is discarded and the interaction continues through later notifications and the separate result callback. Fatal JVM errors propagate. The observer receives no ratings, comments, or payloads.
 
+## Stage 4 loopback HTTP
+
+Use `open(LoopbackFeedbackEndpoint(port, fixture), onDiagnostic, onResult)` to select HTTP for one interaction and present it with the same `FeedbackContent`. The SDK sends requests on a worker and completes the matching attempt on main. Diagnostic events still carry only interaction metadata and success or failure. The local overloads and their offline contract still apply.
+
+HTTP failures extend the Failed transition below. A supported 429 response gates Retry until its deadline, and an ambiguous response keeps the draft visible and locks edits while allowing replay. The SDK retains the same key and payload for that replay. See [Stage 4 requirements](stage-4-requirements.md) for the wire and retry contract.
+
 ## State transitions
 
 | Current state | Event | Outcome |
@@ -26,7 +32,7 @@ The diagnostic observer receives typed metadata synchronously on the main thread
 | Succeeded | Close | Close and deliver `Submitted`. |
 | Closed | Any event | Keep the interaction closed. |
 
-Editing and Failed accept draft changes. Submit requires a selected rating. Only the current attempt can complete Pending. Duplicate completions and completions from an earlier attempt or interaction have no effect. The SDK emits a result once on close and clears its reference to the draft and callback.
+Editing and definitive failure accept draft changes. Ambiguous HTTP delivery locks the draft until a valid receipt or close. Submit requires a selected rating. Only the current attempt can complete Pending. Duplicate completions and completions from an earlier attempt or interaction have no effect. The SDK emits a result once on close and clears its reference to the draft and callback.
 
 ## Verification and remaining work
 

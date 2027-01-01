@@ -2,16 +2,20 @@
 
 Mobile SDK Integration Lab is an Android QA portfolio project. It explores how a host app can launch an embedded feedback form and reliably learn how the interaction ended. The demo makes integration defects visible, including duplicate results, lost input after an error, and stale state when the form opens again.
 
-**Status — Stage 3 QA scenario design (documentation).** [Risk-based scenarios and requirements traceability](docs/stage-3-qa-scenarios.md) map 19 acceptance criteria to historical evidence and additional planned checks. The Stage 3 follow-up passed 16 JVM tests and three targeted instrumentation tests on API 37. See the [follow-up results](docs/stage-3-qa-scenarios.md#recorded-evidence-and-release-gate). Stage 2 Integration Playground: All seven Stage 2 criteria passed on API 37. All 15 JVM tests and 10 instrumentation tests passed, and both instrumentation suites also passed on API 23 and API 35. The four Host App tests also passed in airplane mode. The SDK paste tests use an in-memory clipboard and do not write to the device clipboard. See the [Stage 2 verification report](docs/stage-2-verification.md).
+**Status — Stage 4 Loopback HTTP.** The debug Host App can exercise real HTTP against an embedded loopback fixture. Stage 4 verification: 20/20 JVM tests and 6/6 targeted API 37 Host instrumentation tests (2 HTTP, 4 local-mode regression); debug/release builds and lint passed. See the [HTTP contract](docs/stage-4-requirements.md) and [verification report](docs/stage-4-verification.md).
+
+**Stage 3 QA scenario design.** [Risk-based scenarios and requirements traceability](docs/stage-3-qa-scenarios.md) map 19 acceptance criteria to historical evidence and additional planned checks. The Stage 3 follow-up passed 16 JVM tests and three targeted instrumentation tests on API 37. See the [follow-up results](docs/stage-3-qa-scenarios.md#recorded-evidence-and-release-gate). Stage 2 Integration Playground: All seven Stage 2 criteria passed on API 37. All 15 JVM tests and 10 instrumentation tests passed, and both instrumentation suites also passed on API 23 and API 35. The four Host App tests also passed in airplane mode. The SDK paste tests use an in-memory clipboard and do not write to the device clipboard. See the [Stage 2 verification report](docs/stage-2-verification.md).
 
 ## Demo flow
 
 Choose **Always succeed**, **Always fail**, or **Fail once, then succeed** and a delay of **250 ms**, **1 s**, or **5 s**. Open the form, select a rating from 1 to 5, and optionally add a comment of up to 1,000 characters. Close before submitting to see cancellation, or submit and inspect the live state and attempt count. **Show timeline** expands event details. On close, the host records the result and updates its running count. Reopen to replay the same setup or clear the last timeline with **Clear diagnostics**.
 
+On Android API 24 or later, run the **debug** Host App, scroll to **Transport**, and select **Loopback HTTP (debug)**. Pick an HTTP scenario and open a new form. Use a synthetic rating and comment. **Timeout after record**, **Connection lost after record**, and **Invalid JSON after record** let you retry the same draft after the server accepted it without a usable receipt. In **429 Rate limited once**, wait for Retry to re-enable. Choose **Local simulator** to return to the original offline flow.
+
 | Component | Responsibility |
 | --- | --- |
 | `host-app` | Initialize the SDK, provide the entry point, manage navigation, and display the outcome. |
-| `feedback-sdk` | Present the form, validate input, run the simulation, and report the outcome to the host. |
+| `feedback-sdk` | Present the form, validate input, submit over the selected transport, and report the outcome. |
 
 The Android stack uses Kotlin, Jetpack Compose, and Gradle Kotlin DSL. All examples use original demo code and synthetic data. Keep corporate materials, real endpoints, credentials, and production logs out of the project.
 
@@ -35,6 +39,7 @@ For device tests, see the [Stage 2 verification report](docs/stage-2-verificatio
 | 1 | Android host and SDK with local success, cancellation, and failure paths. |
 | 2 | Integration Playground for selecting demo scenarios interactively. |
 | 3 | [Risk-based QA scenarios and requirement traceability](docs/stage-3-qa-scenarios.md). |
-| 4–9 | Candidate extensions covering external integrations, state recovery, and release compatibility. |
+| 4 | [Loopback HTTP and failure recovery](docs/stage-4-requirements.md). |
+| 5–9 | Candidate extensions covering external integrations, state recovery, and release compatibility. |
 
 See the [draft requirements and acceptance criteria](docs/requirements.md) for the Stage 1 baseline, working assumptions, and later risks.

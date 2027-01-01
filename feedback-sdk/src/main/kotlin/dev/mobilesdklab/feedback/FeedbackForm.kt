@@ -20,6 +20,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +37,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 
 internal const val FEEDBACK_COMMENT_TAG = "feedback-comment"
 
@@ -52,7 +54,16 @@ internal fun FeedbackForm(
     val pending = state == FeedbackState.Pending
     val failed = state == FeedbackState.Failed
     val succeeded = state == FeedbackState.Succeeded
-    val editable = !pending && !succeeded
+    val editable = interaction.isEditable
+    LaunchedEffect(interaction, interaction.retryBlocked, state) {
+        if (failed && interaction.retryBlocked) {
+            while (interaction.retryBlocked) {
+                val remaining = interaction.retryWaitMillis() ?: break
+                delay(remaining)
+                interaction.refreshRetry()
+            }
+        }
+    }
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     var field by remember(interaction) { mutableStateOf(TextFieldValue(interaction.comment)) }
@@ -119,7 +130,22 @@ internal fun FeedbackForm(
                 FeedbackStatus(R.string.feedback_pending)
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
-            if (failed) FeedbackStatus(R.string.feedback_error)
+            if (failed) {
+                FeedbackStatus(when (interaction.httpFailure) {
+                    null -> R.string.feedback_error
+                    HttpFeedbackStatus.Rejected -> R.string.http_rejected
+                    HttpFeedbackStatus.Unauthorized -> R.string.http_unauthorized
+                    HttpFeedbackStatus.RateLimited -> when {
+                        !interaction.retryBlocked -> R.string.http_rate_ready
+                        interaction.retryWaitMillis() == null -> R.string.http_rate_unavailable
+                        else -> R.string.http_rate_wait
+                    }
+                    HttpFeedbackStatus.ServerError -> R.string.http_server_error
+                    HttpFeedbackStatus.Uncertain -> R.string.http_uncertain
+                    HttpFeedbackStatus.Accepted -> R.string.feedback_error
+                })
+                if (interaction.draftLocked) FeedbackStatus(R.string.http_draft_locked)
+            }
 
             Button(
                 onClick = {
@@ -129,7 +155,7 @@ internal fun FeedbackForm(
                         onSubmit(attempt)
                     }
                 },
-                enabled = editable && interaction.rating != null,
+                enabled = !pending && !interaction.retryBlocked && interaction.rating != null,
             ) {
                 Text(stringResource(if (failed) R.string.feedback_retry else R.string.feedback_submit))
             }
