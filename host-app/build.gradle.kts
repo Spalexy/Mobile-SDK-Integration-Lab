@@ -4,6 +4,11 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val useMavenSdk = providers.gradleProperty("useMavenSdk").orElse("false").get().toBoolean()
+val sdkVersion = providers.gradleProperty("feedbackSdkVersion").orElse("1.1.0").get()
+val hostVersionCode = providers.gradleProperty("hostVersionCode").orElse("2").get()
+val hostVersionName = providers.gradleProperty("hostVersionName").orElse("1.1.0").get()
+
 android {
     namespace = "dev.mobilesdklab.host"
     compileSdk = 35
@@ -12,12 +17,18 @@ android {
         applicationId = "dev.mobilesdklab.host"
         minSdk = 23
         targetSdk = 35
-        versionCode = providers.gradleProperty("hostVersionCode").orElse("2").get().toInt()
-        versionName = providers.gradleProperty("hostVersionName").orElse("1.1.0").get()
+        versionCode = hostVersionCode.toInt()
+        versionName = hostVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "EXPECTED_HOST_VERSION", "\"$hostVersionName\"")
+        buildConfigField("int", "EXPECTED_HOST_VERSION_CODE", hostVersionCode)
+        buildConfigField("String", "EXPECTED_SDK_VERSION", "\"$sdkVersion\"")
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -30,9 +41,6 @@ kotlin {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
-
-val useMavenSdk = providers.gradleProperty("useMavenSdk").orElse("false").get().toBoolean()
-val sdkVersion = providers.gradleProperty("feedbackSdkVersion").orElse("1.1.0").get()
 
 dependencies {
     if (useMavenSdk) {

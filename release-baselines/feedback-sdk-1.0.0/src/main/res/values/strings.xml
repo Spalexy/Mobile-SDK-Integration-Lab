@@ -1,0 +1,22 @@
+<resources>
+    <string name="feedback_title">Feedback</string>
+    <string name="feedback_rating">Choose a rating</string>
+    <string name="feedback_rating_value">%1$d out of 5</string>
+    <string name="feedback_comment">Comment (optional)</string>
+    <string name="feedback_count">%1$d of %2$d characters</string>
+    <string name="feedback_comment_limit">This edit would exceed the character limit.</string>
+    <string name="feedback_pending">Sending feedback…</string>
+    <string name="feedback_error">Could not send feedback. You can edit it or try again.</string>
+    <string name="feedback_success">Feedback sent.</string>
+    <string name="feedback_submit">Submit</string>
+    <string name="feedback_retry">Retry</string>
+    <string name="feedback_close">Close</string>
+    <string name="feedback_http_rejected">HTTP 400. Edit your feedback or retry.</string>
+    <string name="feedback_http_unauthorized">HTTP 401. The demo server rejected authorization.</string>
+    <string name="feedback_http_server_error">HTTP 500. The demo server rejected the submission.</string>
+    <string name="feedback_http_rate_wait">HTTP 429. Retry will be available after the server wait.</string>
+    <string name="feedback_http_rate_ready">HTTP 429. You can now retry.</string>
+    <string name="feedback_http_rate_unavailable">HTTP 429. No supported retry window. Close this form.</string>
+    <string name="feedback_http_uncertain">Delivery could not be confirmed.</string>
+    <string name="feedback_http_draft_locked">The draft is locked. Retry sends the same feedback, or close this form.</string>
+</resources>

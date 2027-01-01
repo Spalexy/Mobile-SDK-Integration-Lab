@@ -3,6 +3,7 @@ package dev.mobilesdklab.feedback
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -10,6 +11,33 @@ class FeedbackSdkTest {
     private val sdk = FeedbackSdk()
     private val results = mutableListOf<FeedbackResult>()
     private val interaction = checkNotNull(sdk.open { results.add(it) })
+
+    @Test
+    fun openWithInitialRatingSeedsRatingAndValidatesRange() {
+        val versionedSdk = FeedbackSdk()
+        val opened = mutableListOf<FeedbackResult>()
+        val interaction = checkNotNull(versionedSdk.openWithInitialRating(
+            scenario = FeedbackScenario(),
+            initialRating = 4,
+            onDiagnostic = {},
+            onResult = { opened.add(it) },
+        ))
+        assertEquals(4, interaction.rating)
+        assertEquals(FeedbackState.Editing, interaction.state)
+        assertNull(versionedSdk.open { error("A second interaction was opened") })
+        assertTrue(interaction.close())
+        assertEquals(listOf(FeedbackResult.Cancelled), opened)
+        assertThrows(IllegalArgumentException::class.java) {
+            versionedSdk.openWithInitialRating(FeedbackScenario(), 0, {}, {})
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            versionedSdk.openWithInitialRating(FeedbackScenario(), 6, {}, {})
+        }
+        val reopened = checkNotNull(versionedSdk.open { opened.add(it) })
+        assertNull(reopened.rating)
+        assertTrue(reopened.close())
+        assertEquals(listOf(FeedbackResult.Cancelled, FeedbackResult.Cancelled), opened)
+    }
 
     @Test
     fun diagnosticObserverCannotReopenUntilResultCallbackReleasesSlot() {

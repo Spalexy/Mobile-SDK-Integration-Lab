@@ -7,7 +7,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val sdkVersion = providers.gradleProperty("feedbackSdkVersion").orElse("1.1.0").get()
+// This source tree is SDK 1.1.0. Release 1.0.0 is published from the frozen baseline snapshot.
+val sdkVersion = "1.1.0"
 group = "dev.mobilesdklab"
 version = sdkVersion
 

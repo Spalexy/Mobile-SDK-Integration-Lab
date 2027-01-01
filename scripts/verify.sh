@@ -69,7 +69,7 @@ instrument() {
     assert_target
     output=$("$adb" -s "$serial" shell am instrument -w -e class "$2" "$1/androidx.test.runner.AndroidJUnitRunner")
     printf '%s\n' "$output"
-    if ! grep -q '^OK (' <<< "$output"; then
+    if grep -q 'FAILURES!!!' <<< "$output" || ! grep -qE '^OK \([1-9][0-9]* test' <<< "$output"; then
         echo "Instrumentation failed or returned no completed result for $2" >&2
         exit 4
     fi

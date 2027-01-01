@@ -19,15 +19,10 @@ class ReleaseCompatibilityTest {
     @Test
     fun bundledSdkVersionOpensFormAndReturnsOneSubmittedResult() {
         val arguments = InstrumentationRegistry.getArguments()
-        val expectedSdkVersion = checkNotNull(arguments.getString("expectedSdkVersion")) {
-            "Pass -e expectedSdkVersion <version>"
-        }
-        val expectedHostVersion = checkNotNull(arguments.getString("expectedHostVersion")) {
-            "Pass -e expectedHostVersion <version>"
-        }
-        val expectedHostVersionCode = checkNotNull(arguments.getString("expectedHostVersionCode")) {
-            "Pass -e expectedHostVersionCode <code>"
-        }.toLong()
+        val expectedSdkVersion = arguments.getString("expectedSdkVersion") ?: BuildConfig.EXPECTED_SDK_VERSION
+        val expectedHostVersion = arguments.getString("expectedHostVersion") ?: BuildConfig.EXPECTED_HOST_VERSION
+        val expectedHostVersionCode = arguments.getString("expectedHostVersionCode")?.toLong()
+            ?: BuildConfig.EXPECTED_HOST_VERSION_CODE.toLong()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         @Suppress("DEPRECATION")
         val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)

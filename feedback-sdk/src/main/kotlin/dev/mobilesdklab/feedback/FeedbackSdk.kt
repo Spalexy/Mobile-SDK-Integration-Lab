@@ -27,6 +27,20 @@ class FeedbackSdk {
         onResult: (FeedbackResult) -> Unit,
     ): FeedbackInteraction? = openInteraction(null, onDiagnostic, onResult, endpoint)
 
+    /**
+     * Opens with a fixed scenario and an initial rating from 1 to 5.
+     * Added in SDK 1.1.0; existing 1.0.0 overloads are unchanged.
+     */
+    fun openWithInitialRating(
+        scenario: FeedbackScenario,
+        initialRating: Int,
+        onDiagnostic: (FeedbackDiagnostic) -> Unit,
+        onResult: (FeedbackResult) -> Unit,
+    ): FeedbackInteraction? {
+        require(initialRating in 1..5) { "Initial rating must be between 1 and 5" }
+        return openInteraction(scenario, onDiagnostic, onResult)?.also { it.selectRating(initialRating) }
+    }
+
     /** Releases the currently owned interaction without a result. Call on the main thread. */
     fun abandon(interaction: FeedbackInteraction): Boolean {
         if (activeInteraction !== interaction || !interaction.abandon()) return false

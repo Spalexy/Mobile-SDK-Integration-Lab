@@ -4,27 +4,31 @@ The [versioning and compatibility requirements](stage-7-requirements.md) define 
 
 ## Independent SDK artifacts and publication
 
-`scripts/verify-release.sh` publishes both releases to `local-maven`:
+`scripts/verify-release.sh` first verified all files in `release-baselines/feedback-sdk-1.0.0/` against the committed `SHA256SUMS`, then published both releases to `local-maven`:
 
-- `dev.mobilesdklab:feedback-sdk:1.0.0`
-- `dev.mobilesdklab:feedback-sdk:1.1.0`
+- `dev.mobilesdklab:feedback-sdk:1.0.0` from the frozen baseline snapshot.
+- `dev.mobilesdklab:feedback-sdk:1.1.0` from the current `feedback-sdk/` source.
 
-Each version produced an AAR, POM, Gradle module metadata, checksums, and aggregate `maven-metadata.xml`. The script inspected each AAR directly. Both manifests declared only `package="dev.mobilesdklab.feedback"` and `minSdkVersion="23"` with no activity, service, receiver, provider, or permission. Each `classes.jar` contained `dev.mobilesdklab.feedback.FeedbackSdk` and no `dev.mobilesdklab.host` classes. The embedded `FeedbackSdk.VERSION` / `BuildConfig` value matched the selected release version.
+Each version produced an AAR, POM, Gradle module metadata, md5/sha1/sha256/sha512 checksums, and aggregate `maven-metadata.xml`. The script validated every artifact and metadata checksum, POM group/artifact/version and `aar` packaging, Gradle module group/module/version and artifact file name, and aggregate metadata listing both `1.0.0` and `1.1.0`. It inspected each AAR directly: both manifests declared `package="dev.mobilesdklab.feedback"` and `minSdkVersion="23"` with no application, activity, service, receiver, provider, or permission. Each `classes.jar` contained `dev.mobilesdklab.feedback.FeedbackSdk` and no `dev.mobilesdklab.host` classes. The embedded `FeedbackSdk.VERSION` / `BuildConfig` value matched the selected release version.
 
-With `-PuseMavenSdk=true`, Gradle dependency resolution reported `dev.mobilesdklab:feedback-sdk:1.1.0` and no `project :feedback-sdk` dependency. The four Host matrix builds compiled and packaged debug Host and test APKs from the published AARs under `build/release-matrix/`.
+The `1.0.0` baseline is a separate frozen source snapshot; `1.1.0` adds the public `FeedbackSdk.openWithInitialRating` method. The script compared the public class/method signatures with `javap` and confirmed that every public declaration from `1.0.0` is present in `1.1.0`, that `openWithInitialRating` is absent from `1.0.0` and present in `1.1.0`. The `1.1.0` SDK unit test also covered seeding the initial rating, rejecting values outside 1–5, preserving one active slot, and clearing the rating on close.
 
-The same source tree builds both SDK versions; they share the public API and differ in their embedded version, so this pass verifies independent Maven resolution, version reporting, and the tested Host integration behavior rather than an older historical API implementation.
+`settings.gradle.kts` content filters make `LocalMaven` the only repository that accepts group `dev.mobilesdklab`, while `google` and `mavenCentral` exclude that group. With `-PuseMavenSdk=true`, Gradle dependency resolution reported `dev.mobilesdklab:feedback-sdk:1.1.0` and no `project :feedback-sdk` dependency. The four Host matrix builds compiled and packaged debug Host and test APKs from the published AARs under `build/release-matrix/`.
 
 ## Compatibility matrix — API 37
 
-Each clean-installed pair ran `ReleaseCompatibilityTest.bundledSdkVersionOpensFormAndReturnsOneSubmittedResult`. The test checked the installed package `versionName` and `versionCode`, zero initial results, the SDK version in Integration controls, and one `Submitted` result with one attempt and one callback after Close.
+Each clean-installed pair ran `ReleaseCompatibilityTest.bundledSdkVersionOpensFormAndReturnsOneSubmittedResult`. The test checked the installed package `versionName` and `versionCode`, zero initial results, the SDK version in Integration controls, and one `Submitted` result with one attempt and one callback after Close. `verify-release.sh` supplied the expected versions as instrumentation arguments and required an exact `OK (1 test)` result for each run.
 
 | Host | `versionCode` | SDK | Result | Instrumentation time |
 | --- | ---: | --- | --- | ---: |
-| 1.0.0 | 1 | 1.0.0 | PASS — `OK (1 test)` | 6.1 s |
-| 1.0.0 | 1 | 1.1.0 | PASS — `OK (1 test)` | 5.3 s |
-| 1.1.0 | 2 | 1.0.0 | PASS — `OK (1 test)` | 3.7 s |
-| 1.1.0 | 2 | 1.1.0 | PASS — `OK (1 test)` | 3.4 s |
+| 1.0.0 | 1 | 1.0.0 | PASS — `OK (1 test)` | 3.8 s |
+| 1.0.0 | 1 | 1.1.0 | PASS — `OK (1 test)` | 3.7 s |
+| 1.1.0 | 2 | 1.0.0 | PASS — `OK (1 test)` | 3.8 s |
+| 1.1.0 | 2 | 1.1.0 | PASS — `OK (1 test)` | 3.5 s |
+
+The Host `1.0.0` + SDK `1.1.0` pair exercises old Host integration code that only uses APIs present in the frozen `1.0.0` baseline against the newer SDK.
+
+The compatibility test also resolves expected Host and SDK versions from Host `BuildConfig` fields when instrumentation arguments are absent. The standard Host instrumentation task `./gradlew --offline :host-app:connectedDebugAndroidTest` completed on API 37 with `18` tests, `0` failures, `17` passed, and `1` expected API-gated skip. This run included `ReleaseCompatibilityTest` without any extra arguments.
 
 ## Update and rollback — API 37
 
@@ -33,10 +37,10 @@ The same runner kept the app package in place across installs and verified packa
 | Step | Install action | Verified state | Result |
 | --- | --- | --- | --- |
 | Baseline install | Fresh `adb install` of Host 1.0.0 / SDK 1.0.0 | Host 1.0.0, code 1, SDK 1.0.0, clean state, flow passes | PASS — 3.5 s |
-| Update | `adb install -r` of Host 1.1.0 / SDK 1.1.0 | Host 1.1.0, code 2, SDK 1.1.0, clean state, flow passes | PASS — 3.7 s |
-| SDK rollback | `adb install -r` of Host 1.1.0 / SDK 1.0.0 at the same code 2 | Host 1.1.0, code 2, SDK 1.0.0, flow passes | PASS — 3.5 s |
-| SDK re-upgrade | `adb install -r` of Host 1.1.0 / SDK 1.1.0 | Host 1.1.0, code 2, SDK 1.1.0, flow passes | PASS — 3.5 s |
-| Host and SDK rollback | `adb install -r -d` of Host 1.0.0 / SDK 1.0.0 | Host 1.0.0, code 1, SDK 1.0.0, flow passes | PASS — 3.5 s |
+| Update | `adb install -r` of Host 1.1.0 / SDK 1.1.0 | Host 1.1.0, code 2, SDK 1.1.0, clean state, flow passes | PASS — 3.4 s |
+| SDK rollback | `adb install -r` of Host 1.1.0 / SDK 1.0.0 at the same code 2 | Host 1.1.0, code 2, SDK 1.0.0, flow passes | PASS — 3.6 s |
+| SDK re-upgrade | `adb install -r` of Host 1.1.0 / SDK 1.1.0 | Host 1.1.0, code 2, SDK 1.1.0, flow passes | PASS — 3.6 s |
+| Host and SDK rollback | `adb install -r -d` of Host 1.0.0 / SDK 1.0.0 | Host 1.0.0, code 1, SDK 1.0.0, flow passes | PASS — 3.7 s |
 
 The update required no uninstall or downgrade flag because the Host `versionCode` increased from 1 to 2. The full rollback required `-d` because Android rejects installing a lower `versionCode` otherwise. Replacing the package started a clean app process, so the in-memory result count and controls returned to defaults; no persisted draft or settings migration is part of this demo.
 
@@ -44,7 +48,7 @@ The update required no uninstall or downgrade flag because the Host `versionCode
 
 `bash scripts/verify.sh --offline --emulator emulator-5554 Medium_Phone_API_37.0` also passed on the same AVD after the release pass. It built the default project-dependency Host and SDK artifacts and reported:
 
-- **25 JVM tests PASS**: 21 SDK and 4 Host.
+- **26 JVM tests PASS**: 22 SDK and 4 Host.
 - **24 instrumentation tests PASS**: 7 SDK, 4 local Host, 8 HTTP Host, and 5 Stage 6 mobile integration tests.
 - **Android Lint**: zero errors; 11 warnings across SDK and Host. No new release-blocking lint error was reported.
 
@@ -61,13 +65,14 @@ The update required no uninstall or downgrade flag because the Host `versionCode
 bash scripts/verify-release.sh --offline
 bash scripts/verify-release.sh --offline --emulator emulator-5554 Medium_Phone_API_37.0
 bash scripts/verify.sh --offline --emulator emulator-5554 Medium_Phone_API_37.0
+./gradlew --offline :host-app:connectedDebugAndroidTest
 ```
 
 Use the serial and name of your dedicated AVD. To publish one SDK release directly:
 
 ```sh
-./gradlew :feedback-sdk:publishReleasePublicationToLocalRepository -PfeedbackSdkVersion=1.0.0
-./gradlew :feedback-sdk:publishReleasePublicationToLocalRepository -PfeedbackSdkVersion=1.1.0
+./gradlew -p release-baselines/feedback-sdk-1.0.0 publishReleasePublicationToLocalRepository
+./gradlew :feedback-sdk:publishReleasePublicationToLocalRepository
 ```
 
 To build one Host pair against local Maven:

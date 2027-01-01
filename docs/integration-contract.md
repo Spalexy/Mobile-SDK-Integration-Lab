@@ -26,9 +26,11 @@ The Host keeps the live SDK instance in its Activity ViewModel through configura
 
 ## Stage 7 versioning and compatibility
 
-The SDK publishes as `dev.mobilesdklab:feedback-sdk:<version>` to the repository-local Maven directory when `:feedback-sdk:publishReleasePublicationToLocalRepository` runs. `feedbackSdkVersion` sets the artifact and `FeedbackSdk.VERSION`; the Host reads that value without depending on Host internals. `useMavenSdk=true` switches the Host dependency from the Gradle project to the published AAR.
+The SDK publishes as `dev.mobilesdklab:feedback-sdk:<version>` to the repository-local Maven directory. Release `1.0.0` is built from the frozen `release-baselines/feedback-sdk-1.0.0/` snapshot with `publishReleasePublicationToLocalRepository`; release `1.1.0` is built from `feedback-sdk/` with `:feedback-sdk:publishReleasePublicationToLocalRepository`. `FeedbackSdk.VERSION` reports the version embedded in the selected artifact, and the Host reads that value without depending on Host internals. `settings.gradle.kts` content filters make local Maven the only repository for group `dev.mobilesdklab`; `useMavenSdk=true` switches the Host dependency from the Gradle project to the published AAR.
 
-Supported releases currently pair Host `1.0.0` (`versionCode` 1) and `1.1.0` (`versionCode` 2) with SDK `1.0.0` and `1.1.0`. Both SDK versions preserve the public API described above. See the [Stage 7 requirements](stage-7-requirements.md) and [verification report](stage-7-verification.md) for the tested matrix and local update and rollback procedure.
+SDK `1.1.0` preserves all public `1.0.0` declarations and adds one backward-compatible overload: `FeedbackSdk.openWithInitialRating(scenario, initialRating, onDiagnostic, onResult)`. It accepts a rating from 1 to 5 and pre-selects it for the new interaction. The original overloads, `FeedbackContent`, result and diagnostic types, and callback semantics are unchanged, so Host `1.0.0` integration code remains compatible with SDK `1.1.0`.
+
+Supported releases currently pair Host `1.0.0` (`versionCode` 1) and `1.1.0` (`versionCode` 2) with SDK `1.0.0` and `1.1.0`. See the [Stage 7 requirements](stage-7-requirements.md) and [verification report](stage-7-verification.md) for the tested matrix and local update and rollback procedure.
 
 ## State transitions
 

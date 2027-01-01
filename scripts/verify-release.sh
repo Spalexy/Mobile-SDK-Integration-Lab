@@ -60,25 +60,84 @@ matrix=(
 )
 
 rm -rf local-maven/dev/mobilesdklab/feedback-sdk
-for version in "${sdk_versions[@]}"; do
-    echo "Publishing SDK $version"
-    "${gradle[@]}" :feedback-sdk:publishReleasePublicationToLocalRepository \
-        -PfeedbackSdkVersion="$version"
-done
+baseline=release-baselines/feedback-sdk-1.0.0
+echo 'Checking frozen SDK 1.0.0 baseline checksums'
+(cd "$baseline" && shasum -a 256 -c SHA256SUMS)
+echo 'Publishing SDK 1.0.0 from frozen baseline'
+"${gradle[@]}" -p "$baseline" publishReleasePublicationToLocalRepository
+echo 'Publishing SDK 1.1.0 from current feedback-sdk source'
+"${gradle[@]}" :feedback-sdk:publishReleasePublicationToLocalRepository
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+
+checksum_value() {
+    local algorithm=$1
+    local file=$2
+    case "$algorithm" in
+        md5) openssl dgst -md5 "$file" | awk '{print $NF}' ;;
+        sha1) shasum -a 1 "$file" | awk '{print $1}' ;;
+        sha256) shasum -a 256 "$file" | awk '{print $1}' ;;
+        sha512) shasum -a 512 "$file" | awk '{print $1}' ;;
+        *) echo "Unsupported checksum algorithm: $algorithm" >&2; exit 4 ;;
+    esac
+}
+
+verify_checksums() {
+    local file=$1
+    local algorithm expected actual
+    for algorithm in md5 sha1 sha256 sha512; do
+        if [[ ! -f "$file.$algorithm" ]]; then
+            echo "Missing checksum $file.$algorithm" >&2
+            exit 4
+        fi
+        expected=$(tr -d '[:space:]' < "$file.$algorithm" | tr '[:upper:]' '[:lower:]')
+        actual=$(checksum_value "$algorithm" "$file" | tr '[:upper:]' '[:lower:]')
+        if [[ "$expected" != "$actual" ]]; then
+            echo "Checksum mismatch for $file ($algorithm)" >&2
+            exit 4
+        fi
+    done
+}
 
 for version in "${sdk_versions[@]}"; do
     base="local-maven/dev/mobilesdklab/feedback-sdk/$version/feedback-sdk-$version"
     for extension in aar pom module; do
         [[ -f "$base.$extension" ]] || { echo "Missing $base.$extension" >&2; exit 4; }
+        verify_checksums "$base.$extension"
     done
-    grep -q "<version>$version</version>" "$base.pom"
-    grep -q "<version>$version</version>" local-maven/dev/mobilesdklab/feedback-sdk/maven-metadata.xml
+    for expected in \
+        '<groupId>dev.mobilesdklab</groupId>' \
+        '<artifactId>feedback-sdk</artifactId>' \
+        "<version>$version</version>" \
+        '<packaging>aar</packaging>'; do
+        if ! grep -Fq "$expected" "$base.pom"; then
+            echo "SDK $version POM is missing $expected" >&2
+            exit 4
+        fi
+    done
+    for expected in \
+        '"group": "dev.mobilesdklab"' \
+        '"module": "feedback-sdk"' \
+        "\"version\": \"$version\"" \
+        "\"feedback-sdk-$version.aar\""; do
+        if ! grep -Fq "$expected" "$base.module"; then
+            echo "SDK $version module metadata is missing $expected" >&2
+            exit 4
+        fi
+    done
 
     unzip -p "$base.aar" AndroidManifest.xml > "$tmp/manifest-$version.xml"
-    if grep -qE '<(activity|service|receiver|provider|uses-permission)' "$tmp/manifest-$version.xml"; then
+    manifest=$(tr '\n' ' ' < "$tmp/manifest-$version.xml")
+    if ! grep -Eq '<manifest[^>]*package="dev\.mobilesdklab\.feedback"' <<< "$manifest"; then
+        echo "SDK $version manifest does not declare package dev.mobilesdklab.feedback" >&2
+        exit 4
+    fi
+    if ! grep -Eq '<uses-sdk[^>]*android:minSdkVersion="23"' <<< "$manifest"; then
+        echo "SDK $version manifest does not declare minSdkVersion 23" >&2
+        exit 4
+    fi
+    if grep -Eq '<(application|activity|service|receiver|provider|uses-permission)' <<< "$manifest"; then
         echo "SDK $version manifest contains an app component or permission" >&2
         exit 4
     fi
@@ -91,8 +150,57 @@ for version in "${sdk_versions[@]}"; do
     fi
     unzip -p "$tmp/classes-$version.jar" dev/mobilesdklab/feedback/BuildConfig.class \
         | strings | grep -Fxq "$version"
-    echo "Validated SDK $version AAR, manifest, classes and version metadata"
+    echo "Validated SDK $version AAR, manifest, checksums, metadata and version"
 done
+
+metadata=local-maven/dev/mobilesdklab/feedback-sdk/maven-metadata.xml
+[[ -f "$metadata" ]] || { echo "Missing $metadata" >&2; exit 4; }
+for expected in \
+    '<groupId>dev.mobilesdklab</groupId>' \
+    '<artifactId>feedback-sdk</artifactId>' \
+    '<version>1.0.0</version>' \
+    '<version>1.1.0</version>'; do
+    if ! grep -Fq "$expected" "$metadata"; then
+        echo "Aggregate Maven metadata is missing $expected" >&2
+        exit 4
+    fi
+done
+verify_checksums "$metadata"
+
+javap_bin=javap
+if [[ -n "${JAVA_HOME:-}" && -x "$JAVA_HOME/bin/javap" ]]; then
+    javap_bin="$JAVA_HOME/bin/javap"
+fi
+extract_public_api() {
+    local jar=$1
+    local output=$2
+    local entry class
+    : > "$output"
+    while IFS= read -r entry; do
+        [[ "$entry" == dev/mobilesdklab/feedback/*.class ]] || continue
+        class=${entry%.class}
+        class=${class//\//.}
+        "$javap_bin" -public -s -classpath "$jar" "$class" >> "$output"
+    done < <(unzip -Z1 "$jar" | sort)
+}
+extract_public_api "$tmp/classes-1.0.0.jar" "$tmp/api-1.0.0.txt"
+extract_public_api "$tmp/classes-1.1.0.jar" "$tmp/api-1.1.0.txt"
+while IFS= read -r line; do
+    [[ -z "$line" || "$line" == "Compiled from "* ]] && continue
+    if ! grep -Fxq "$line" "$tmp/api-1.1.0.txt"; then
+        echo "SDK 1.1.0 removed public 1.0.0 API: $line" >&2
+        exit 4
+    fi
+done < "$tmp/api-1.0.0.txt"
+if grep -q 'openWithInitialRating' "$tmp/api-1.0.0.txt"; then
+    echo 'Frozen SDK 1.0.0 unexpectedly contains the 1.1.0 API' >&2
+    exit 4
+fi
+if ! grep -q 'openWithInitialRating' "$tmp/api-1.1.0.txt"; then
+    echo 'SDK 1.1.0 is missing the additive openWithInitialRating API' >&2
+    exit 4
+fi
+echo 'Validated SDK 1.1.0 keeps all 1.0.0 public API and adds openWithInitialRating'
 
 deps=$("${gradle[@]}" :host-app:dependencies --configuration debugRuntimeClasspath \
     -PuseMavenSdk=true -PfeedbackSdkVersion=1.1.0)
@@ -141,7 +249,7 @@ run_compat() {
         -e expectedSdkVersion "$sdk_version" \
         dev.mobilesdklab.host.test/androidx.test.runner.AndroidJUnitRunner)
     printf '%s\n' "$output"
-    if ! grep -q '^OK (' <<< "$output"; then
+    if grep -q 'FAILURES!!!' <<< "$output" || ! grep -qxF 'OK (1 test)' <<< "$output"; then
         echo "Compatibility check failed for Host $host_version and SDK $sdk_version" >&2
         exit 5
     fi
