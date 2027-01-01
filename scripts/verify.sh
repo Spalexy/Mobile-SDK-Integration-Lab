@@ -88,3 +88,4 @@ if (( api >= 24 )); then
 else
     instrument "$host_runner" "$host_http#buildsWithoutHttpCapabilityOfferWorkingLocalFallback"
 fi
+instrument "$host_runner" dev.mobilesdklab.host.MobileIntegrationTest

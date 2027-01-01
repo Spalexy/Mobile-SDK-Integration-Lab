@@ -15,6 +15,7 @@ class FeedbackInteraction internal constructor(
     private var onClosed: ((FeedbackResult) -> Unit)? = onClosed
     private var onDiagnostic: ((FeedbackDiagnostic) -> Unit)? = onDiagnostic
     private var pendingAttempt: SubmissionAttempt? = null
+    private var cancelTransport: (() -> Unit)? = null
     private var attemptNumber = 0
     private var lastHttpAttempt: SubmissionAttempt? = null
     private var uncertain by mutableStateOf(false)
@@ -101,12 +102,19 @@ class FeedbackInteraction internal constructor(
         return attempt
     }
 
+    internal fun isCurrent(attempt: SubmissionAttempt): Boolean = pendingAttempt === attempt
+
+    internal fun trackTransport(attempt: SubmissionAttempt, cancel: () -> Unit) {
+        if (isCurrent(attempt)) cancelTransport = cancel else cancel()
+    }
+
     internal fun complete(attempt: SubmissionAttempt, succeeded: Boolean) {
         if (pendingAttempt !== attempt) return
 
         pendingAttempt = null
+        cancelTransport = null
         emit(FeedbackDiagnostic.AttemptCompleted(attemptNumber, succeeded))
-        transitionTo(if (succeeded) FeedbackState.Succeeded else FeedbackState.Failed)
+        if (state == FeedbackState.Pending) transitionTo(if (succeeded) FeedbackState.Succeeded else FeedbackState.Failed)
     }
 
     internal fun completeHttp(attempt: SubmissionAttempt, result: HttpFeedbackResult) {
@@ -141,6 +149,26 @@ class FeedbackInteraction internal constructor(
         emit(FeedbackDiagnostic.FormClosed)
         onDiagnostic = null
         notify(result)
+        return true
+    }
+
+    internal fun abandon(): Boolean {
+        if (state == FeedbackState.Closed) return false
+        state = FeedbackState.Closed
+        pendingAttempt = null
+        onClosed = null
+        onDiagnostic = null
+        rating = null
+        commentDraft = CommentDraft("", 0)
+        lastHttpAttempt = null
+        simulator = null
+        httpFailure = null
+        uncertain = false
+        retryBlocked = false
+        retryDeadlineNanos = null
+        val cancel = cancelTransport
+        cancelTransport = null
+        cancel?.invoke()
         return true
     }
 

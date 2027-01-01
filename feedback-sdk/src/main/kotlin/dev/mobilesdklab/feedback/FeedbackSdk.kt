@@ -22,6 +22,13 @@ class FeedbackSdk {
         onResult: (FeedbackResult) -> Unit,
     ): FeedbackInteraction? = openInteraction(null, onDiagnostic, onResult, endpoint)
 
+    /** Releases the currently owned interaction without a result. Call on the main thread. */
+    fun abandon(interaction: FeedbackInteraction): Boolean {
+        if (activeInteraction !== interaction || !interaction.abandon()) return false
+        activeInteraction = null
+        return true
+    }
+
     private fun openInteraction(
         scenario: FeedbackScenario?,
         onDiagnostic: (FeedbackDiagnostic) -> Unit,

@@ -24,13 +24,15 @@ fun FeedbackContent(
     val main = remember { Handler(Looper.getMainLooper()) }
     FeedbackForm(
         interaction = interaction,
-        onSubmit = { attempt ->
+        onSubmit = submit@{ attempt ->
+            if (!interaction.isCurrent(attempt)) return@submit
             if (endpoint == null) {
-                checkNotNull(simulator).submit(attempt, interaction::complete)
+                interaction.trackTransport(attempt, checkNotNull(simulator).submit(attempt, interaction::complete))
             } else {
-                LoopbackFeedback.submit(endpoint, attempt) { result ->
+                val call = LoopbackFeedback.submit(endpoint, attempt) { result ->
                     main.post { interaction.completeHttp(attempt, result) }
                 }
+                interaction.trackTransport(attempt, call::cancel)
             }
         },
         modifier = modifier,

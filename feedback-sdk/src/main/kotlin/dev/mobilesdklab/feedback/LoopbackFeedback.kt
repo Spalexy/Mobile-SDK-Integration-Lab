@@ -45,12 +45,13 @@ internal object LoopbackFeedback {
         .callTimeout(3, TimeUnit.SECONDS)
         .build()
 
-    fun submit(endpoint: LoopbackFeedbackEndpoint, attempt: SubmissionAttempt, complete: (HttpFeedbackResult) -> Unit) {
+    fun submit(endpoint: LoopbackFeedbackEndpoint, attempt: SubmissionAttempt, complete: (HttpFeedbackResult) -> Unit): Call {
         val request = Request.Builder().url(endpoint.url)
             .header("Idempotency-Key", checkNotNull(attempt.key))
             .post(FormBody.Builder().add("rating", attempt.rating.toString()).add("comment", attempt.comment).build())
             .build()
-        client.newCall(request).enqueue(object : Callback {
+        val call = client.newCall(request)
+        call.enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
                 complete(HttpFeedbackResult(HttpFeedbackStatus.Uncertain))
             }
@@ -64,6 +65,7 @@ internal object LoopbackFeedback {
                 complete(result)
             }
         })
+        return call
     }
 
     private fun decode(response: Response): HttpFeedbackResult = when (response.code) {

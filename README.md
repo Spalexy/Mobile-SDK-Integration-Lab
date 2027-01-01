@@ -2,7 +2,9 @@
 
 Mobile SDK Integration Lab is an Android QA portfolio project. It explores how a host app can launch an embedded feedback form and reliably learn how the interaction ended. The demo makes integration defects visible, including duplicate results, lost input after an error, and stale state when the form opens again.
 
-**Status — Stage 5 regression automation.** The latest run passed 21 JVM and 18 API 37 instrumentation checks. Run `bash scripts/verify.sh` for build and JVM checks, or select a dedicated emulator for device coverage. See the [automation guide and traceability matrix](docs/stage-5-automation.md).
+**Status — Stage 6 mobile integration.** Open **Integration controls** to change the feature flag fixture, switch synthetic users, or inspect analytics. The demo supports a versioned custom deep link and retains a live form through rotation in the same process. The API 37 run passed 24 JVM and 23 device checks, plus a process-death smoke. See the [mobile contract](docs/stage-6-requirements.md) and [verification report](docs/stage-6-verification.md).
+
+**Stage 5 regression automation.** The latest run passed 21 JVM and 18 API 37 instrumentation checks. Run `bash scripts/verify.sh` for build and JVM checks, or select a dedicated emulator for device coverage. See the [automation guide and traceability matrix](docs/stage-5-automation.md).
 
 **Stage 4 Loopback HTTP.** The debug Host App exercises actual HTTP, errors and replay against an embedded loopback fixture. The closing pass covers HTTP-01 through HTTP-06. See the [HTTP contract](docs/stage-4-requirements.md) and [verification report](docs/stage-4-verification.md).
 
@@ -43,6 +45,7 @@ For a device run, follow the [Stage 5 automation guide](docs/stage-5-automation.
 | 3 | [Risk-based QA scenarios and requirement traceability](docs/stage-3-qa-scenarios.md). |
 | 4 | [Loopback HTTP and failure recovery](docs/stage-4-requirements.md). |
 | 5 | [Risk-based regression automation](docs/stage-5-automation.md). |
-| 6–9 | Candidate extensions covering external integrations, state recovery, and release compatibility. |
+| 6 | [Deep links, feature availability, sessions, lifecycle and analytics](docs/stage-6-requirements.md). |
+| 7–9 | Candidate extensions covering external integrations, state recovery, and release compatibility. |
 
 See the [draft requirements and acceptance criteria](docs/requirements.md) for the Stage 1 baseline, working assumptions, and later risks.

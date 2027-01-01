@@ -18,6 +18,12 @@ Use `open(LoopbackFeedbackEndpoint(port, fixture), onDiagnostic, onResult)` to s
 
 HTTP failures extend the Failed transition below. A supported 429 response gates Retry until its deadline, and an ambiguous response keeps the draft visible and locks edits while allowing replay. The SDK retains the same key and payload for that replay. See [Stage 4 requirements](stage-4-requirements.md) for the wire and retry contract.
 
+## Stage 6 Host revocation
+
+The Host can call `FeedbackSdk.abandon(interaction)` on the main thread to revoke the owned form after losing access or changing synthetic session. The SDK invalidates the current attempt, clears the draft and callback references, and releases the slot. It cancels the local completion or the HTTP call where possible. The abandoned form sends no diagnostic or terminal result, and a stale completion cannot reopen it. A request already accepted by the server can remain recorded.
+
+The Host keeps the live SDK instance in its Activity ViewModel through configuration changes. See the [mobile integration contract](stage-6-requirements.md) for entry routing, process recreation and analytics.
+
 ## State transitions
 
 | Current state | Event | Outcome |

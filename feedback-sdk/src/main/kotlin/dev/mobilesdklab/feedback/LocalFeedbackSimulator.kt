@@ -17,14 +17,20 @@ internal class LocalFeedbackSimulator(
     private var firstAttempt = true
 
     /** Call on the main thread. Route the callback to the originating interaction's complete method. */
-    fun submit(attempt: SubmissionAttempt, onComplete: (SubmissionAttempt, Boolean) -> Unit) {
+    fun submit(attempt: SubmissionAttempt, onComplete: (SubmissionAttempt, Boolean) -> Unit): () -> Unit {
         val succeeded = when (profile) {
             SimulationPreset.Success -> true
             SimulationPreset.AlwaysFail -> false
             SimulationPreset.FailOnceThenSucceed -> !firstAttempt
         }
         firstAttempt = false
-        scheduler.schedule(delayMillis) { onComplete(attempt, succeeded) }
+        var completion: (() -> Unit)? = { onComplete(attempt, succeeded) }
+        scheduler.schedule(delayMillis) {
+            val notify = completion
+            completion = null
+            notify?.invoke()
+        }
+        return { completion = null }
     }
 }
 

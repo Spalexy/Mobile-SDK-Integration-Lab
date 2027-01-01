@@ -1,0 +1,13 @@
+# Stage 6 — Mobile integration contract
+
+The Host owns entry routing, feature availability, synthetic sessions and analytics. The SDK owns the form, draft and foreground submission. All controls use synthetic data and local fixtures.
+
+| ID | Acceptance criteria |
+| --- | --- |
+| MOB-01 | The exact custom URI `mobilesdklab://feedback/open?version=1` opens a form on cold and warm starts through the button's availability gate. Unsupported or missing parameters produce a visible rejection. Repeated delivery while the form is active leaves that form and its draft intact. A new link after close can open a fresh form. The accepted URI carries no feedback input and never submits feedback. |
+| MOB-02 | The local config fixture supports enabled, disabled and unavailable. Unavailable uses the built-in enabled default. A change takes effect immediately for both entry paths. The config fixture is app-wide and stays in memory when the synthetic user changes. Disabling revokes the active form and clears its draft without a terminal result. Re-enabling requires a fresh entry. |
+| MOB-03 | Synthetic users A and B can switch or log out. Either boundary revokes the active form, clears its draft, outcome, counters, diagnostics and analytics, and returns transport and scenario choices to defaults. Anonymous entry is blocked. Late work from the old session cannot update the new one. |
+| MOB-04 | An Activity-scoped ViewModel keeps the live form, draft, pending attempt and session metadata across rotation and background/foreground in the same process. Process recreation starts with built-in defaults and an empty playground. No draft, attempt or analytics is serialized. Activity restoration suppresses its launch link and never resubmits. |
+| MOB-05 | Analytics records typed, ordered events for an accepted open, each accepted attempt and its outcome, then one terminal result or access revocation. Events carry only event kind, entry path, attempt number or terminal outcome. The local sink keeps the latest 50 events. Sink failure drops the event and cannot affect feedback. A missing event is never replayed. The panel uses a local in-memory sink and never makes an analytics request. Session changes clear the sink. |
+
+Revocation is a Host lifecycle action. The normal Close and Back contract remains in force. Revocation invalidates the SDK attempt and cancels pending transport where possible. A request already received by the loopback fixture can have been recorded. Rotation retains the debug fixture while its Activity ViewModel lives. This demo does not recover an ambiguous HTTP submission after the process ends.
