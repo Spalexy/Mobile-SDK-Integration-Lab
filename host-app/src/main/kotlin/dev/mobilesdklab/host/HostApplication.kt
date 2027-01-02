@@ -16,7 +16,7 @@ internal class HostApplication : Application() {
     fun detach(activity: Activity) {
         activities.remove(activity)
         if (activities.isEmpty() && !activity.isChangingConfigurations) {
-            integration.release()
+            integration.releaseTransientState()
         }
     }
 }

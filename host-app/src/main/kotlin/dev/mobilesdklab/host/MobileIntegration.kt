@@ -198,7 +198,8 @@ internal class MobileIntegration {
         return sdk.abandon(target)
     }
 
-    fun release() {
+    /** Release UI and transport state without losing process-owned access policy. */
+    fun releaseTransientState() {
         revoke()
         activeToken = null
         http.close()
@@ -209,9 +210,7 @@ internal class MobileIntegration {
         diagnostics = null
         lastResult = null
         resultCount = 0
-        user = DemoUser.A
-        config = ConfigFixture.Enabled
-        notice = null
+        notice = blockedNotice()
         failAnalytics = false
         analytics.clear()
     }

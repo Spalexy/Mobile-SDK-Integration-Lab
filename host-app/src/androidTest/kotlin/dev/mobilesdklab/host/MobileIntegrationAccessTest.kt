@@ -20,12 +20,19 @@ import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
+import java.util.concurrent.atomic.AtomicReference
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 
 class MobileIntegrationAccessTest {
     @get:Rule val compose = createEmptyComposeRule()
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @After
+    fun restoreAccessFixture() = restoreSyntheticAccessForTest()
 
     @Test
     fun newTaskLinkCannotBypassLogout() {
@@ -273,6 +280,71 @@ class MobileIntegrationAccessTest {
         }
     }
 
+    @Test
+    fun lastActivityDestroyedInSameProcessLinkCannotBypassLogout() =
+        checkAccessAfterLastActivityDestroyed(disable = false, logout = true)
+
+    @Test
+    fun lastActivityDestroyedInSameProcessLinkCannotBypassDisabledConfig() =
+        checkAccessAfterLastActivityDestroyed(disable = true, logout = false)
+
+    @Test
+    fun lastActivityDestroyedInSameProcessLinkCannotBypassBothGates() =
+        checkAccessAfterLastActivityDestroyed(disable = true, logout = true)
+
+    private fun checkAccessAfterLastActivityDestroyed(disable: Boolean, logout: Boolean) {
+        val originalPid = Process.myPid()
+        val originalApplication = context.applicationContext
+        // NO_HISTORY | NEW_TASK | CLEAR_TASK: leaving via Home destroys the sole Host Activity.
+        launchTask("am start -f 0x50008000 -n ${context.packageName}/.MainActivity").use { host ->
+            controls()
+            if (disable) tap("Feedback disabled")
+            if (logout) tap("Sign out")
+            backFromControls()
+            val blocked = if (logout) "Select a synthetic user first." else "Feedback is disabled."
+            await(blocked)
+            text("Open feedback").assertIsNotEnabled()
+
+            shell("input keyevent KEYCODE_HOME")
+            compose.waitUntil(10_000) { host.isDestroyed }
+            assertNoLiveHostActivities()
+
+            launchTask("am start -f 0x18000000 -a android.intent.action.VIEW " +
+                "-d $FEEDBACK_LINK -p ${context.packageName}").use { linked ->
+                linked.onActivity {
+                    check(Process.myPid() == originalPid)
+                    check(it.application === originalApplication)
+                }
+                await(blocked)
+                text("Feedback").assertDoesNotExist()
+                text("Open feedback").assertIsNotEnabled()
+
+                controls()
+                if (logout) tap("User A")
+                if (logout && disable) {
+                    backFromControls()
+                    await("Feedback is disabled.")
+                    text("Open feedback").assertIsNotEnabled()
+                    controls()
+                }
+                if (disable) tap("Feedback enabled")
+                backFromControls()
+                sendLink()
+                await("Feedback")
+                text("0 of 1000 characters").assertExists()
+            }
+        }
+    }
+
+    private fun assertNoLiveHostActivities() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val monitor = ActivityLifecycleMonitorRegistry.getInstance()
+            check(Stage.values().filter { it != Stage.DESTROYED }.all { stage ->
+                monitor.getActivitiesInStage(stage).none { it is MainActivity }
+            }) { "Expected no live Host Activity before the next deep link" }
+        }
+    }
+
     private fun launchHost(): ActivityScenario<MainActivity> =
         ActivityScenario.launch(Intent(context, MainActivity::class.java))
 
@@ -285,10 +357,20 @@ class MobileIntegrationAccessTest {
         }
         compose.waitUntil(10_000) { host.state != Lifecycle.State.RESUMED }
 
-        var launched: MainActivity? = null
+        return launchTask("am start -f 0x18000000 -a android.intent.action.VIEW " +
+            "-d $uri -p ${context.packageName}")
+    }
+
+    private fun shell(command: String) {
+        val pipe = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+        ParcelFileDescriptor.AutoCloseInputStream(pipe).use { it.readBytes() }
+    }
+
+    private fun launchTask(command: String): HostTask {
+        val launched = AtomicReference<MainActivity?>()
         val callback = object : Application.ActivityLifecycleCallbacks {
             override fun onActivityResumed(activity: Activity) {
-                if (activity is MainActivity) launched = activity
+                if (activity is MainActivity) launched.set(activity)
             }
 
             override fun onActivityCreated(activity: Activity, savedInstanceState: android.os.Bundle?) = Unit
@@ -301,20 +383,18 @@ class MobileIntegrationAccessTest {
         val application = context.applicationContext as Application
         application.registerActivityLifecycleCallbacks(callback)
         try {
-            val command = "am start -f 0x18000000 -a android.intent.action.VIEW " +
-                "-d $uri -p ${context.packageName}"
-            val pipe = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
-            ParcelFileDescriptor.AutoCloseInputStream(pipe).use { it.readBytes() }
-            compose.waitUntil(10_000) { launched != null }
+            shell(command)
+            compose.waitUntil(10_000) { launched.get() != null }
         } finally {
             application.unregisterActivityLifecycleCallbacks(callback)
         }
-        return HostTask(checkNotNull(launched))
+        return HostTask(checkNotNull(launched.get()))
     }
 
     private inner class HostTask(
         private val activity: MainActivity,
     ) : AutoCloseable {
+        val isDestroyed get() = activity.isDestroyed
         fun onActivity(block: (MainActivity) -> Unit) = block(activity)
 
         override fun close() {

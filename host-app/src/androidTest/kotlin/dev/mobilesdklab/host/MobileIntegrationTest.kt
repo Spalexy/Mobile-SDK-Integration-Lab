@@ -17,12 +17,16 @@ import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 
 class MobileIntegrationTest {
     @get:Rule val compose = createEmptyComposeRule()
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @After
+    fun restoreAccessFixture() = restoreSyntheticAccessForTest()
 
     @Test
     fun coldLinkOpensAndWarmDuplicateKeepsTheDraft() {
