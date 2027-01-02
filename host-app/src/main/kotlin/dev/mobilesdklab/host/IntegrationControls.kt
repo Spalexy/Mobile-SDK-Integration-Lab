@@ -16,14 +16,14 @@ import androidx.compose.ui.unit.dp
 import dev.mobilesdklab.feedback.FeedbackSdk
 
 @Composable
-internal fun IntegrationControls(model: MobileIntegration, modifier: Modifier) {
+internal fun IntegrationControls(model: MobileIntegration, onLeave: () -> Unit, modifier: Modifier) {
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(stringResource(R.string.integration_controls), style = MaterialTheme.typography.headlineSmall)
         Text(stringResource(R.string.sdk_version, FeedbackSdk.VERSION))
-        TextButton(onClick = { model.controlsVisible = false }) {
+        TextButton(onClick = onLeave) {
             Text(stringResource(R.string.leave_integration_controls))
         }
         Text(stringResource(R.string.config_title), style = MaterialTheme.typography.titleMedium)

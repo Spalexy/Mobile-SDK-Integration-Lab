@@ -26,18 +26,27 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import dev.mobilesdklab.feedback.FeedbackContent
 import dev.mobilesdklab.feedback.FeedbackDelay
 import dev.mobilesdklab.feedback.SimulationPreset
 
+internal class HostUiState : ViewModel() {
+    var controlsVisible by mutableStateOf(false)
+}
+
 class MainActivity : ComponentActivity() {
     private lateinit var integration: MobileIntegration
+    private lateinit var ui: HostUiState
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -50,26 +59,34 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        integration = ViewModelProvider(this)[MobileIntegration::class.java]
+        val host = application as HostApplication
+        host.attach(this)
+        integration = host.integration
+        ui = ViewModelProvider(this)[HostUiState::class.java]
         // Restored activities keep the task launch Intent but do not route it again.
         if (savedInstanceState == null) route(intent)
         enableEdgeToEdge()
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    FeedbackHost(integration, Modifier.systemBarsPadding().displayCutoutPadding())
+                    FeedbackHost(integration, ui, Modifier.systemBarsPadding().displayCutoutPadding())
                 }
             }
         }
     }
+
+    override fun onDestroy() {
+        (application as HostApplication).detach(this)
+        super.onDestroy()
+    }
 }
 
 @Composable
-private fun FeedbackHost(model: MobileIntegration, modifier: Modifier = Modifier) {
+private fun FeedbackHost(model: MobileIntegration, ui: HostUiState, modifier: Modifier = Modifier) {
     val current = model.interaction
-    if (model.controlsVisible) {
-        BackHandler { model.controlsVisible = false }
-        IntegrationControls(model, modifier)
+    if (ui.controlsVisible) {
+        BackHandler { ui.controlsVisible = false }
+        IntegrationControls(model, onLeave = { ui.controlsVisible = false }, modifier = modifier)
         return
     }
     if (current != null) {
@@ -77,7 +94,7 @@ private fun FeedbackHost(model: MobileIntegration, modifier: Modifier = Modifier
             DiagnosticsPanel(model.diagnostics, onClear = null, modifier = Modifier.padding(horizontal = 24.dp))
             model.notice?.let { Text(stringResource(it.label), Modifier.padding(horizontal = 24.dp)) }
             FeedbackContent(current, modifier = Modifier.weight(1f))
-            TextButton(onClick = { model.controlsVisible = true }) {
+            TextButton(onClick = { ui.controlsVisible = true }) {
                 Text(stringResource(R.string.integration_controls))
             }
         }
@@ -101,7 +118,7 @@ private fun FeedbackHost(model: MobileIntegration, modifier: Modifier = Modifier
         }
         Text(stringResource(R.string.result_count, model.resultCount))
         DiagnosticsPanel(model.diagnostics, onClear = model::clearDiagnostics)
-        TextButton(onClick = { model.controlsVisible = true }) {
+        TextButton(onClick = { ui.controlsVisible = true }) {
             Text(stringResource(R.string.integration_controls))
         }
 

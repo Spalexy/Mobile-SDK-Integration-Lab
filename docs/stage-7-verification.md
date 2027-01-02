@@ -55,7 +55,7 @@ The update required no uninstall or downgrade flag because the Host `versionCode
 `bash scripts/verify.sh --offline --emulator emulator-5554 Medium_Phone_API_37.0` also passed on the same AVD after the release pass. It built the default project-dependency Host and SDK artifacts and reported:
 
 - **26 JVM tests PASS**: 22 SDK and 4 Host.
-- **24 instrumentation tests PASS**: 7 SDK, 4 local Host, 8 HTTP Host, and 5 Stage 6 mobile integration tests.
+- **32 instrumentation tests PASS**: 7 SDK, 4 local Host, 8 HTTP Host, 5 Stage 6 mobile integration tests, and 8 multi-task access tests.
 - **Android Lint**: zero errors; 11 warnings across SDK and Host. No new release-blocking lint error was reported.
 
 ## Limits

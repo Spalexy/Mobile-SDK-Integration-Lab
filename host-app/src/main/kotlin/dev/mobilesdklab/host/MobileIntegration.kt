@@ -4,7 +4,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.ViewModel
 import dev.mobilesdklab.feedback.FeedbackDiagnostic
 import dev.mobilesdklab.feedback.FeedbackInteraction
 import dev.mobilesdklab.feedback.FeedbackResult
@@ -62,7 +61,7 @@ internal class AnalyticsLedger {
     }
 }
 
-internal class MobileIntegration : ViewModel() {
+internal class MobileIntegration {
     private val sdk = FeedbackSdk()
     private var activeToken: Any? = null
 
@@ -86,7 +85,6 @@ internal class MobileIntegration : ViewModel() {
         private set
     var notice by mutableStateOf<EntryNotice?>(null)
         private set
-    var controlsVisible by mutableStateOf(false)
     var failAnalytics by mutableStateOf(false)
     val analytics = AnalyticsLedger()
 
@@ -103,15 +101,21 @@ internal class MobileIntegration : ViewModel() {
     }
 
     fun open(origin: EntryOrigin) {
-        val endpoint = if (httpEnabled) http.endpoint(fixture) else null
-        notice = when {
-            user == null -> EntryNotice.SignedOut
-            config == ConfigFixture.Disabled -> EntryNotice.Disabled
-            interaction != null -> EntryNotice.AlreadyOpen
-            httpEnabled && endpoint == null -> EntryNotice.TransportStarting
-            else -> null
+        val gate = blockedNotice()
+        if (gate != null) {
+            notice = gate
+            return
         }
-        if (notice != null) return
+        if (interaction != null) {
+            notice = EntryNotice.AlreadyOpen
+            return
+        }
+        val endpoint = if (httpEnabled) http.endpoint(fixture) else null
+        if (httpEnabled && endpoint == null) {
+            notice = EntryNotice.TransportStarting
+            return
+        }
+        notice = null
 
         val token = Any()
         val session = PlaygroundDiagnostics()
@@ -142,12 +146,11 @@ internal class MobileIntegration : ViewModel() {
         lastResult = null
         diagnostics = session
         interaction = opened
-        controlsVisible = false
     }
 
     fun applyConfig(value: ConfigFixture) {
         config = value
-        notice = if (value == ConfigFixture.Disabled) EntryNotice.Disabled else null
+        notice = if (value == ConfigFixture.Disabled) blockedNotice() else null
         if (value == ConfigFixture.Disabled && revoke()) {
             track(AnalyticsEvent.Revoked)
             diagnostics = null
@@ -162,7 +165,11 @@ internal class MobileIntegration : ViewModel() {
         lastResult = null
         resultCount = 0
         analytics.clear()
-        notice = if (value == null) EntryNotice.SignedOut else null
+        notice = when {
+            value == null -> EntryNotice.SignedOut
+            config == ConfigFixture.Disabled -> EntryNotice.Disabled
+            else -> null
+        }
         failAnalytics = false
         http.close()
         http = HttpDemo()
@@ -178,6 +185,12 @@ internal class MobileIntegration : ViewModel() {
         else analytics.record(event)
     }
 
+    private fun blockedNotice(): EntryNotice? = when {
+        user == null -> EntryNotice.SignedOut
+        config == ConfigFixture.Disabled -> EntryNotice.Disabled
+        else -> null
+    }
+
     private fun revoke(): Boolean {
         val target = interaction ?: return false
         activeToken = null
@@ -185,8 +198,21 @@ internal class MobileIntegration : ViewModel() {
         return sdk.abandon(target)
     }
 
-    override fun onCleared() {
+    fun release() {
         revoke()
+        activeToken = null
         http.close()
+        http = HttpDemo()
+        httpEnabled = false
+        fixture = HttpFixture.Success
+        setup = FeedbackScenario()
+        diagnostics = null
+        lastResult = null
+        resultCount = 0
+        user = DemoUser.A
+        config = ConfigFixture.Enabled
+        notice = null
+        failAnalytics = false
+        analytics.clear()
     }
 }

@@ -89,3 +89,4 @@ else
     instrument "$host_runner" "$host_http#buildsWithoutHttpCapabilityOfferWorkingLocalFallback"
 fi
 instrument "$host_runner" dev.mobilesdklab.host.MobileIntegrationTest
+instrument "$host_runner" dev.mobilesdklab.host.MobileIntegrationAccessTest
