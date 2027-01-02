@@ -4,7 +4,9 @@ import android.app.Activity
 import android.app.ActivityManager
 import android.app.Application
 import android.content.Intent
+import android.content.ComponentName
 import android.net.Uri
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.os.SystemClock
@@ -170,7 +172,7 @@ class MobileIntegrationAccessTest {
                 text("Feedback").assertDoesNotExist()
                 text("Results received: 0").assertExists()
 
-                moveTaskToFront(host)
+                moveTaskToFront(host, linked)
                 await("Feedback is disabled.")
                 text("Open feedback").assertIsNotEnabled()
                 text("Feedback").assertDoesNotExist()
@@ -212,7 +214,7 @@ class MobileIntegrationAccessTest {
                 text("Feedback").assertDoesNotExist()
                 text("Results received: 0").assertExists()
 
-                moveTaskToFront(host)
+                moveTaskToFront(host, linked)
                 await("Select a synthetic user first.")
                 text("Open feedback").assertIsNotEnabled()
                 text("Feedback").assertDoesNotExist()
@@ -284,6 +286,31 @@ class MobileIntegrationAccessTest {
             backFromControls()
             text("Synthetic task draft").assertExists()
             text("0 of 1000 characters").assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun newLinkInAnotherTaskOpensFormWithoutChangingOriginalControls() {
+        launchHost().use { host ->
+            controls()
+            text("Return to feedback").assertIsDisplayed()
+            text("Feedback").assertDoesNotExist()
+
+            launchLinkTask(host).use {
+                await("Feedback")
+                text("Feedback").performScrollTo().assertIsDisplayed()
+                text("Return to feedback").assertDoesNotExist()
+                tap("4 out of 5")
+                compose.onNode(hasSetTextAction()).performTextInput("Synthetic new task draft")
+            }
+
+            moveTaskToFront(host)
+            text("Return to feedback").performScrollTo().assertIsDisplayed()
+            text("Feedback").assertDoesNotExist()
+            backFromControls()
+            compose.onNodeWithText("Synthetic new task draft").performScrollTo().assertIsDisplayed()
+            tap("Close")
+            text("Results received: 1").assertExists()
         }
     }
 
@@ -369,8 +396,12 @@ class MobileIntegrationAccessTest {
     }
 
     private fun shell(command: String) {
+        shellOutput(command)
+    }
+
+    private fun shellOutput(command: String): String {
         val pipe = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
-        ParcelFileDescriptor.AutoCloseInputStream(pipe).use { it.readBytes() }
+        return ParcelFileDescriptor.AutoCloseInputStream(pipe).bufferedReader().use { it.readText() }
     }
 
     private fun launchTask(command: String): HostTask {
@@ -420,15 +451,79 @@ class MobileIntegrationAccessTest {
         context.startActivity(link(uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
-    private fun moveTaskToFront(scenario: ActivityScenario<MainActivity>) {
-        var taskId = 0
-        scenario.onActivity { taskId = it.taskId }
-        val manager = context.getSystemService(ActivityManager::class.java)
-        @Suppress("DEPRECATION")
-        val task = manager.appTasks.firstOrNull { it.taskInfo.taskId == taskId }
-            ?: error("Host task $taskId is not present")
-        task.moveToFront()
+    private fun moveTaskToFront(scenario: ActivityScenario<MainActivity>, linked: HostTask? = null) {
+        var taskId = -1
+        var original: MainActivity? = null
+        var componentNames = emptySet<String>()
+        var matchedTask: ActivityManager.AppTask? = null
+        scenario.onActivity { activity ->
+            original = activity
+            taskId = activity.taskId
+            componentNames = setOf(activity.componentName.flattenToString(), activity.componentName.flattenToShortString())
+            val manager = activity.getSystemService(ActivityManager::class.java)
+            @Suppress("DEPRECATION")
+            matchedTask = manager.appTasks.firstOrNull {
+                val info = it.taskInfo
+                val id = if (Build.VERSION.SDK_INT >= 29) info.taskId
+                    else if (info.id >= 0) info.id else info.persistentId
+                id == taskId
+            }
+        }
+        check(taskId > 0 && componentNames.isNotEmpty())
+        val task = matchedTask
+        if (task != null) {
+            task.moveToFront()
+        } else {
+            // Some pre-29 instrumentation contexts (observed on API 23) expose
+            // no appTasks even though the stopped Activity still owns its task.
+            // Verify the exact existing task and component in the shell stack list.
+            // The legacy Host UID lacks REORDER_TASKS; an AndroidX Test APK helper
+            // with its existing test-only permission moves the numeric task ID.
+            check(Build.VERSION.SDK_INT < 29) { "Host task $taskId is not present" }
+            val stackPattern = Regex("""^Stack id=(\d+)\s+.*$""")
+            val taskPattern = Regex("""^\s*taskId=(\d+):\s+(\S+)(?:\s+.*)?$""")
+            var stackId: Int? = null
+            val records = mutableListOf<Pair<Int, Pair<Int, String>>>()
+            for (line in shellOutput("am stack list").lineSequence()) {
+                stackPattern.matchEntire(line)?.let { stackId = it.groupValues[1].toInt() }
+                taskPattern.matchEntire(line)?.let {
+                    records += Pair(checkNotNull(stackId), Pair(it.groupValues[1].toInt(), it.groupValues[2]))
+                }
+            }
+            fun stackFor(id: Int): Int {
+                val matches = records.filter { it.second.first == id && it.second.second in componentNames }
+                check(matches.size == 1) { "Expected one legacy stack for Host task $id" }
+                return matches.single().first
+            }
+            val stack = stackFor(taskId)
+            android.util.Log.i("MobileAccessOracle", "Verified legacy Host task $taskId in stack $stack")
+            if (linked != null) {
+                var linkedId = -1
+                InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                    linked.onActivity { activity ->
+                        check(activity in ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED))
+                        check(activity.componentName.flattenToString() in componentNames)
+                        linkedId = activity.taskId
+                    }
+                }
+                check(linkedId > 0 && linkedId != taskId)
+                stackFor(linkedId)
+            }
+            val testContext = InstrumentationRegistry.getInstrumentation().context
+            val service = ComponentName(testContext, LegacyTaskReturnService::class.java).flattenToString()
+            check(service == "${context.packageName}.test/dev.mobilesdklab.host.LegacyTaskReturnService")
+            val result = shellOutput("am startservice -n $service -a ${LegacyTaskReturnService.RETURN_TASK_ACTION} --ei taskId $taskId")
+            check(result.startsWith("Starting service:") && !result.contains("Error:") && !result.contains("Exception")) {
+                "Legacy test task return helper failed: $result"
+            }
+        }
         compose.waitUntil(10_000) { scenario.state == Lifecycle.State.RESUMED }
+        scenario.onActivity {
+            check(it === original && it.taskId == taskId && it.componentName.flattenToString() in componentNames) {
+                "Unexpected Host task after return"
+            }
+        }
+        check(linked?.isDestroyed != true) { "Linked task unexpectedly destroyed during task return" }
         compose.waitForIdle()
     }
 
@@ -445,7 +540,7 @@ class MobileIntegrationAccessTest {
             var hidden = false
             scenario.onActivity {
                 hidden = ViewCompat.getRootWindowInsets(it.window.decorView)
-                    ?.isVisible(WindowInsetsCompat.Type.ime()) != true
+                    ?.isVisible(WindowInsetsCompat.Type.ime()) == false
             }
             hidden
         }

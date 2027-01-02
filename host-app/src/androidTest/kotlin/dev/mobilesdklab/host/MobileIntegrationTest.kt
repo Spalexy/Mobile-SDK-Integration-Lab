@@ -65,6 +65,71 @@ class MobileIntegrationTest {
     }
 
     @Test
+    fun warmLinkFromControlsOpensVisibleFormOnlyWhenEntryIsAccepted() {
+        launch().use { scenario ->
+            var receiver: MainActivity? = null
+            scenario.onActivity { receiver = it }
+            controls()
+
+            // Make each delivery observable even when a fixture change already set
+            // its corresponding notice: first replace the notice with Invalid.
+            sendLink("$FEEDBACK_LINK&rating=5")
+            awaitNotice(scenario, EntryNotice.Invalid)
+            reveal(text("Return to feedback"))
+            text("Feedback").assertDoesNotExist()
+
+            tap("Feedback disabled")
+            sendLink("$FEEDBACK_LINK&rating=5")
+            awaitNotice(scenario, EntryNotice.Invalid)
+            sendLink()
+            awaitNotice(scenario, EntryNotice.Disabled)
+            reveal(text("Return to feedback"))
+            text("Feedback").assertDoesNotExist()
+
+            tap("Feedback enabled")
+            tap("Sign out")
+            sendLink("$FEEDBACK_LINK&rating=5")
+            awaitNotice(scenario, EntryNotice.Invalid)
+            sendLink()
+            awaitNotice(scenario, EntryNotice.SignedOut)
+            reveal(text("Return to feedback"))
+            text("Feedback").assertDoesNotExist()
+
+            tap("User A")
+            sendLink()
+            await("Feedback")
+            reveal(text("Feedback"))
+            text("Return to feedback").assertDoesNotExist()
+            scenario.onActivity { check(it === receiver) }
+            touch("4 out of 5")
+            compose.onNode(hasSetTextAction()).performTextInput("Synthetic warm link draft")
+
+            var opened: dev.mobilesdklab.feedback.FeedbackInteraction? = null
+            scenario.onActivity { opened = (it.application as HostApplication).integration.interaction }
+            controls()
+            sendLink()
+            awaitNotice(scenario, EntryNotice.AlreadyOpen)
+            reveal(text("Return to feedback"))
+            text("Feedback").assertDoesNotExist()
+            scenario.onActivity {
+                check((it.application as HostApplication).integration.interaction === opened)
+            }
+            backFromControls()
+            reveal(text("Synthetic warm link draft"))
+            touch("Close")
+            text("Results received: 1").assertExists()
+        }
+    }
+
+    private fun awaitNotice(scenario: ActivityScenario<MainActivity>, notice: EntryNotice) {
+        compose.waitUntil(12_000) {
+            var observed = false
+            scenario.onActivity { observed = (it.application as HostApplication).integration.notice == notice }
+            observed
+        }
+    }
+
+    @Test
     fun disablingRevokesOpenFormAndUnavailableUsesTheDefaultForBothEntries() {
         launch().use {
             tap("Open feedback")

@@ -57,7 +57,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun route(intent: Intent) {
-        if (intent.action == Intent.ACTION_VIEW) integration.receiveLink(intent.dataString)
+        if (intent.action != Intent.ACTION_VIEW) return
+        val previous = integration.interaction
+        integration.receiveLink(intent.dataString)
+        // Only an accepted new interaction should replace this Activity's controls.
+        // Rejected and duplicate links preserve the current local destination;
+        // the process-wide integration state is shared but UI navigation is not.
+        if (previous == null && integration.interaction != null) ui.controlsVisible = false
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

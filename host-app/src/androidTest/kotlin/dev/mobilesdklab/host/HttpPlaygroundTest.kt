@@ -129,7 +129,9 @@ class HttpPlaygroundTest {
             tap("Close")
             compose.onNodeWithText("Latest outcome: Failed").assertIsDisplayed()
             compose.onNodeWithText("Results received: ${index + 1}").assertIsDisplayed()
-            compose.onNodeWithText("Attempts: 2 · Callbacks: 1").assertIsDisplayed()
+            // The playground is scrollable; verify the exact diagnostic is reachable
+            // even when the viewport is still settling after closing the form.
+            compose.onNodeWithText("Attempts: 2 · Callbacks: 1").performScrollTo().assertIsDisplayed()
         }
     }
 

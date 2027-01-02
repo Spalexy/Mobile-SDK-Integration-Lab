@@ -41,6 +41,7 @@ METHODS = {
     ),
     HOST + "MobileIntegrationTest": (
         "coldLinkOpensAndWarmDuplicateKeepsTheDraft",
+        "warmLinkFromControlsOpensVisibleFormOnlyWhenEntryIsAccepted",
         "disablingRevokesOpenFormAndUnavailableUsesTheDefaultForBothEntries",
         "switchDuringPendingAndLogoutClearTheSessionAndIgnoreDelayedWork",
         "rotationAndBackgroundRetainDraftAndDoNotRestartPending",
@@ -56,6 +57,7 @@ METHODS = {
         "logoutInAnotherTaskRevokesPendingRequestAndClearsSharedSession",
         "restoringSessionAndConfigAllowsNewTaskLinkAgain",
         "integrationControlsStayWithTheirTaskAndShareTheActiveForm",
+        "newLinkInAnotherTaskOpensFormWithoutChangingOriginalControls",
         "lastActivityDestroyedInSameProcessLinkCannotBypassLogout",
         "lastActivityDestroyedInSameProcessLinkCannotBypassDisabledConfig",
         "lastActivityDestroyedInSameProcessLinkCannotBypassBothGates",
