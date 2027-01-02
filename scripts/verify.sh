@@ -51,6 +51,9 @@ if [[ -n "$serial" ]]; then
     tasks+=(:feedback-sdk:assembleUiTestAndroidTest :host-app:assembleDebugAndroidTest)
 fi
 
+# Fast offline tests of the instrumentation gate run even without a device.
+python3 -B scripts/test_instrumentation_gate.py
+
 # The default run has no device dependency.
 if (( offline )); then
     ./gradlew --offline "${tasks[@]}"
@@ -67,26 +70,26 @@ install_apk() {
 instrument() {
     local output
     assert_target
-    output=$("$adb" -s "$serial" shell am instrument -w -e class "$2" "$1/androidx.test.runner.AndroidJUnitRunner")
-    printf '%s\n' "$output"
-    if grep -q 'FAILURES!!!' <<< "$output" || ! grep -qE '^OK \([1-9][0-9]* test' <<< "$output"; then
-        echo "Instrumentation failed or returned no completed result for $2" >&2
+    if ! output=$("$adb" -s "$serial" shell am instrument -w -r -e class "$4" "$3/androidx.test.runner.AndroidJUnitRunner"); then
+        printf '%s\n' "$output" >&2
+        echo "Instrumentation command failed for $1 ($2)" >&2
+        exit 4
+    fi
+    if ! printf '%s\n' "$output" | python3 -B scripts/instrumentation_gate.py check --api "$api" --suite "$1" --build "$2"; then
+        printf '%s\n' "$output" >&2
         exit 4
     fi
 }
 
-host_runner=dev.mobilesdklab.host.test
-host_http=dev.mobilesdklab.host.HttpPlaygroundTest
 install_apk host-app/build/outputs/apk/debug/host-app-debug.apk
 install_apk host-app/build/outputs/apk/androidTest/debug/host-app-debug-androidTest.apk
 install_apk feedback-sdk/build/outputs/apk/androidTest/uiTest/feedback-sdk-uiTest-androidTest.apk
-instrument dev.mobilesdklab.feedback.test \
-    dev.mobilesdklab.feedback.FeedbackFormUiTest,dev.mobilesdklab.feedback.LocalFeedbackSchedulerTest
-instrument "$host_runner" dev.mobilesdklab.host.PlaygroundTest
-if (( api >= 24 )); then
-    instrument "$host_runner" "$host_http"
-else
-    instrument "$host_runner" "$host_http#buildsWithoutHttpCapabilityOfferWorkingLocalFallback"
-fi
-instrument "$host_runner" dev.mobilesdklab.host.MobileIntegrationTest
-instrument "$host_runner" dev.mobilesdklab.host.MobileIntegrationAccessTest
+instrumentation_plan=$(python3 -B scripts/instrumentation_gate.py plan --api "$api")
+validated_transcript=
+while IFS='|' read -r suite build runner selection; do
+    # adb must not consume the remaining plan lines as its stdin.
+    validated=$(instrument "$suite" "$build" "$runner" "$selection" </dev/null)
+    printf '%s\n' "$validated"
+    validated_transcript+=$validated$'\n'
+done <<< "$instrumentation_plan"
+printf '%s' "$validated_transcript" | python3 -B scripts/instrumentation_gate.py summary --api "$api"

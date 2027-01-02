@@ -4,9 +4,9 @@ Mobile SDK Integration Lab is an Android QA portfolio project. It explores how a
 
 **Status — Stage 7 SDK versioning.** The Feedback SDK publishes independently to local Maven as `dev.mobilesdklab:feedback-sdk:1.0.0` and `1.1.0`. Release `1.0.0` is a checksum-locked baseline snapshot; `1.1.0` adds the backward-compatible `openWithInitialRating` API while keeping all `1.0.0` public declarations. All four Host/SDK version pairs passed on API 37, along with in-place Host update, SDK rollback and full rollback; the standard Host instrumentation task also runs without extra arguments. **Integration controls** shows the embedded SDK version. See the [versioning requirements](docs/stage-7-requirements.md) and [verification report](docs/stage-7-verification.md).
 
-**Stage 6 mobile integration.** Open **Integration controls** to change the feature flag fixture, switch synthetic users, or inspect analytics. The demo supports a versioned custom deep link, shares one live form and access state across rotation and multiple tasks in the same process, preserves access policy even when the last Activity is destroyed, and scopes Integration controls visibility to each task. The latest API 37 run recorded 26 JVM PASS, 34 device PASS and 1 expected SKIP; an earlier run covered process death. See the [mobile contract](docs/stage-6-requirements.md) and [verification report](docs/stage-6-verification.md).
+**Stage 6 mobile integration.** Open **Integration controls** to change the feature flag fixture, switch synthetic users, or inspect analytics. The demo supports a versioned custom deep link, shares one live form and access state across rotation and multiple tasks in the same process, preserves access policy even when the last Activity is destroyed, and scopes Integration controls visibility to each task. The latest API 37 run recorded 29 JVM PASS, 35 device PASS and 1 expected SKIP; an earlier run covered process death. See the [mobile contract](docs/stage-6-requirements.md) and [verification report](docs/stage-6-verification.md).
 
-**Stage 5 regression automation.** The latest run passed 21 JVM and 18 API 37 instrumentation checks. Run `bash scripts/verify.sh` for build and JVM checks, or select a dedicated emulator for device coverage. See the [automation guide and traceability matrix](docs/stage-5-automation.md).
+**Stage 5 regression automation.** The runner checks raw instrumentation test IDs, distinguishes PASS from the one API-specific SKIP, and rejects incomplete suites. Run `bash scripts/verify.sh` for offline gate tests, build, JVM and lint checks, or select a dedicated emulator for device coverage. See the [automation guide and traceability matrix](docs/stage-5-automation.md).
 
 **Stage 4 Loopback HTTP.** The debug Host App exercises actual HTTP, errors and replay against an embedded loopback fixture. The closing pass covers HTTP-01 through HTTP-06. See the [HTTP contract](docs/stage-4-requirements.md) and [verification report](docs/stage-4-verification.md).
 
@@ -27,7 +27,7 @@ The Android stack uses Kotlin, Jetpack Compose, and Gradle Kotlin DSL. All examp
 
 ## Build and check
 
-Use JDK 17 and Android SDK Platform 35. The included Gradle Wrapper pins Gradle 8.9 and validates the distribution against its configured SHA-256 checksum.
+Use JDK 17, Android SDK Platform 35 and Python 3 for the instrumentation gate (standard library only). The included Gradle Wrapper pins Gradle 8.9 and validates the distribution against its configured SHA-256 checksum.
 
 ```sh
 ./gradlew --version
