@@ -60,8 +60,8 @@ The old runner could accept a positive JUnit `OK (N tests)` summary even when a 
 
 | API / build | SDK uiTest | Local debug | HTTP debug | Mobile debug | Access debug | Expected total |
 | --- | ---: | ---: | --- | ---: | ---: | --- |
-| API 23 | 7 PASS | 4 PASS | 1 PASS (fallback only) | 5 PASS | 11 PASS | 28 PASS, 0 SKIP |
-| API 24+ | 7 PASS | 4 PASS | 8 PASS, 1 expected SKIP | 5 PASS | 11 PASS | 35 PASS, 1 SKIP |
+| API 23 | 7 PASS | 4 PASS | 1 PASS (fallback only) | 6 PASS | 11 PASS | 29 PASS, 0 SKIP |
+| API 24+ | 7 PASS | 4 PASS | 8 PASS, 1 expected SKIP | 6 PASS | 11 PASS | 36 PASS, 1 SKIP |
 
 The only allowed skip is an assumption violation for `HttpPlaygroundTest#buildsWithoutHttpCapabilityOfferWorkingLocalFallback` in the API 24+ debug group, where loopback HTTP is available. It is required to PASS on API 23 instead. Release compatibility instrumentation is a separate gate in `verify-release.sh`, not part of these counts. The verifier continues to use the existing dedicated AVD serial/name checks; release APK assembly is not release instrumentation.
 
@@ -71,7 +71,7 @@ The offline gate tests run automatically before Gradle in `verify.sh`, or standa
 python3 -B scripts/test_instrumentation_gate.py
 ```
 
-These tests exercise exact IDs and per-test statuses, absent/duplicate/unknown tests, missing or conflicting terminal data, incorrect counts, unexpected skips, error/failure/ignore codes, process crashes, inconsistent or missing whole-group proof, and the API 23/35/37 catalog. Update the catalog and corresponding tests deliberately when instrumentation methods change. The table describes required results, not observed device execution.
+These tests exercise exact IDs and per-test statuses, absent/duplicate/unknown tests, missing or conflicting terminal data, incorrect counts, unexpected skips, error/failure/ignore codes, process crashes, inconsistent or missing whole-group proof, and the API 23/35/37 catalog. Update the catalog and corresponding tests deliberately when instrumentation methods change. The table describes the current required results (including the later compact-viewport mobile test), not observed device execution. The initial P1-03 run below used the earlier five-test mobile group.
 
 
 Observed follow-up execution on the dedicated API 37 AVD:
@@ -83,3 +83,6 @@ Observed follow-up execution on the dedicated API 37 AVD:
 - An initial development run showed why aggregate validation also matters: adb consumed the remaining suite-list input, so only SDK completed before the provisional static total printed. That result is not counted. Isolating adb input and making the aggregate require the complete validated transcript fixed the issue; the offline missing-group negative test now fails closed. The later run interrupted by Mac disconnect is likewise not counted; the final complete run above is the evidence.
 
 API 23 and 35 policy plans were checked offline; their device suites and the release matrix were not rerun in this follow-up.
+
+
+The later [compact-viewport follow-up](stage-3-qa-scenarios.md#compact-viewport-follow-up-qa-03--pg-04--tc-19--tc-27) added the sixth mobile case to the catalog. Its final full API 37 run validated **36 device PASS, 1 expected SKIP, 0 FAIL**, 29 JVM PASS, and 23 offline gate tests PASS. The previous failed attempts were rejected, not counted as passes.

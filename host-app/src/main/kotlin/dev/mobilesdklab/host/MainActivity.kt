@@ -7,12 +7,15 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -82,7 +85,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun FeedbackHost(model: MobileIntegration, ui: HostUiState, modifier: Modifier = Modifier) {
+internal fun FeedbackHost(model: MobileIntegration, ui: HostUiState, modifier: Modifier = Modifier) {
     val current = model.interaction
     if (ui.controlsVisible) {
         BackHandler { ui.controlsVisible = false }
@@ -90,12 +93,24 @@ private fun FeedbackHost(model: MobileIntegration, ui: HostUiState, modifier: Mo
         return
     }
     if (current != null) {
-        Column(modifier.fillMaxSize()) {
-            DiagnosticsPanel(model.diagnostics, onClear = null, modifier = Modifier.padding(horizontal = 24.dp))
-            model.notice?.let { Text(stringResource(it.label), Modifier.padding(horizontal = 24.dp)) }
-            FeedbackContent(current, modifier = Modifier.weight(1f))
-            TextButton(onClick = { ui.controlsVisible = true }) {
-                Text(stringResource(R.string.integration_controls))
+        // Consume the IME inset for both panes; FeedbackContent's own imePadding then
+        // sees the remaining inset rather than shrinking its scroll viewport twice.
+        BoxWithConstraints(modifier.fillMaxSize().imePadding()) {
+            if (maxWidth >= 600.dp) {
+                // A landscape/wide viewport gets two independently scrollable panes.
+                // Width, not keyboard visibility, determines the layout so focus is stable.
+                Row(Modifier.fillMaxSize()) {
+                    ActiveFeedbackChrome(model, ui, Modifier.weight(2f).fillMaxHeight())
+                    FeedbackContent(current, modifier = Modifier.weight(3f).fillMaxHeight())
+                }
+            } else {
+                // Constrain the Host chrome before it can consume the form's viewport.
+                // Diagnostics, notice and controls remain reachable within their own scroll.
+                val chromeMaxHeight = maxHeight / 3
+                Column(Modifier.fillMaxSize()) {
+                    ActiveFeedbackChrome(model, ui, Modifier.fillMaxWidth().heightIn(max = chromeMaxHeight))
+                    FeedbackContent(current, modifier = Modifier.weight(1f).fillMaxWidth())
+                }
             }
         }
         return
@@ -147,6 +162,17 @@ private fun FeedbackHost(model: MobileIntegration, ui: HostUiState, modifier: Mo
                 FeedbackDelay.Standard -> R.string.delay_standard
                 FeedbackDelay.Extended -> R.string.delay_extended
             }
+        }
+    }
+}
+
+@Composable
+private fun ActiveFeedbackChrome(model: MobileIntegration, ui: HostUiState, modifier: Modifier) {
+    Column(modifier.verticalScroll(rememberScrollState())) {
+        DiagnosticsPanel(model.diagnostics, onClear = null, modifier = Modifier.padding(horizontal = 24.dp))
+        model.notice?.let { Text(stringResource(it.label), Modifier.padding(horizontal = 24.dp)) }
+        TextButton(onClick = { ui.controlsVisible = true }) {
+            Text(stringResource(R.string.integration_controls))
         }
     }
 }

@@ -8,15 +8,20 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.os.SystemClock
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -140,6 +145,7 @@ class MobileIntegrationAccessTest {
             tap("Open feedback")
             tap("5 out of 5")
             compose.onNode(hasSetTextAction()).performTextInput("Synthetic pending draft")
+            dismissIme(host)
             tap("Submit")
             await("Sending feedback…")
             val pendingAt = SystemClock.elapsedRealtime()
@@ -182,6 +188,7 @@ class MobileIntegrationAccessTest {
             tap("Open feedback")
             tap("5 out of 5")
             compose.onNode(hasSetTextAction()).performTextInput("Synthetic private draft")
+            dismissIme(host)
             tap("Submit")
             await("Sending feedback…")
             val pendingAt = SystemClock.elapsedRealtime()
@@ -425,13 +432,34 @@ class MobileIntegrationAccessTest {
         compose.waitForIdle()
     }
 
+    private fun dismissIme(scenario: ActivityScenario<MainActivity>) {
+        // These tests exercise cross-task Pending revocation, not IME behavior.
+        // Stabilize the scroll viewport before the Submit touch without delivering
+        // SDK Back or increasing any of the Pending/revocation wait times.
+        compose.waitForIdle()
+        scenario.onActivity { activity ->
+            WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+                .hide(WindowInsetsCompat.Type.ime())
+        }
+        compose.waitUntil(5_000) {
+            var hidden = false
+            scenario.onActivity {
+                hidden = ViewCompat.getRootWindowInsets(it.window.decorView)
+                    ?.isVisible(WindowInsetsCompat.Type.ime()) != true
+            }
+            hidden
+        }
+        compose.waitForIdle()
+    }
+
     private fun controls() = tap("Integration controls")
     private fun backFromControls() = tap("Return to feedback")
     private fun text(value: String) = compose.onNodeWithText(value)
     private fun tap(value: String) {
-        val node = text(value)
-        if (!node.isDisplayed()) node.performScrollTo()
-        node.performClick()
+        // The active form and Host chrome now scroll independently. A partially
+        // displayed node is not a reliable click target: bring it into view before
+        // injecting the touch, and fail at the action if it is not enabled/displayed.
+        text(value).performScrollTo().assertIsDisplayed().assertIsEnabled().performTouchInput { click() }
     }
 
     private fun await(value: String) {

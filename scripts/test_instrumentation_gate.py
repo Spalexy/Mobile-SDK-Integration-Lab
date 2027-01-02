@@ -136,7 +136,7 @@ class GateTests(unittest.TestCase):
         self.reject(A_EVENTS + B_EVENTS + terminal() + "FATAL EXCEPTION\n", "after terminal")
 
     def test_plan_api_23_35_37_expected_catalog(self):
-        for api, expected_pass, expected_skip in ((23, 28, 0), (35, 35, 1), (37, 35, 1)):
+        for api, expected_pass, expected_skip in ((23, 29, 0), (35, 36, 1), (37, 36, 1)):
             with self.subTest(api=api):
                 suites = plan(api)
                 self.assertEqual([s.name for s in suites], ["sdk", "local", "http", "mobile", "access"])
@@ -155,7 +155,7 @@ class GateTests(unittest.TestCase):
         suites = plan(37)
         transcript = ["\n".join(render(s, s.expected)) for s in suites]
         complete = "\n".join(transcript)
-        self.assertEqual(summarize(complete, suites), "Instrumentation total: 35 PASS, 1 SKIP, 0 FAIL")
+        self.assertEqual(summarize(complete, suites), "Instrumentation total: 36 PASS, 1 SKIP, 0 FAIL")
         for incomplete in (transcript[0], "\n".join(transcript[:-1]),
                            complete + "\n" + transcript[0], complete.replace("SKIP ", "PASS ", 1)):
             with self.subTest(transcript=incomplete[:60]):

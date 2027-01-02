@@ -45,6 +45,7 @@ METHODS = {
         "switchDuringPendingAndLogoutClearTheSessionAndIgnoreDelayedWork",
         "rotationAndBackgroundRetainDraftAndDoNotRestartPending",
         "analyticsIsOrderedAndFailureDoesNotAffectSubmission",
+        "compactViewportExpandedDiagnosticsKeepsFeedbackActionsReachable",
     ),
     HOST + "MobileIntegrationAccessTest": (
         "newTaskLinkCannotBypassLogout",
