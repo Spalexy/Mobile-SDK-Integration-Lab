@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.test.espresso.Espresso.pressBack
 import org.junit.Assert.assertEquals
@@ -118,8 +120,18 @@ class FeedbackFormUiTest {
         comment().performTextInput("b")
         compose.onNodeWithText("This edit would exceed the character limit.").assertExists()
         comment().assertTextContains(letters + emoji)
-        compose.onNodeWithText("Submit").performClick()
-        compose.runOnIdle { assertEquals(letters + emoji, attempts.single().comment) }
+        // The focused comment and its limit message can put Submit below the visible form.
+        compose.onNodeWithText("Submit")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assertIsEnabled()
+            .performTouchInput { click() }
+        compose.runOnIdle {
+            assertEquals("Tapping the visible Submit starts one attempt", 1, attempts.size)
+            assertEquals(FeedbackState.Pending, interaction.state)
+            assertEquals(4, attempts.single().rating)
+            assertEquals(letters + emoji, attempts.single().comment)
+        }
     }
 
     @Test
