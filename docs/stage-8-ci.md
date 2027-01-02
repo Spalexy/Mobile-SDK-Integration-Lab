@@ -30,3 +30,9 @@ The offline profiles passed on JDK 17. The quality run passed 29 JVM tests and 2
 Synthetic evidence checks accepted a clean JVM/Lint report and omitted private XML fields. They rejected a missing module report, JVM failure or unexpected skip, and fatal Lint. An independent review identified that a release assumption skip could be counted as a pass. The release lane now validates raw AndroidJUnitRunner events using the same parser as the main device gate. Its regression fixture rejected a skip, a different test ID, and a truncated run despite a positive JUnit summary.
 
 An emulator was already active locally, so this change did not rerun either device profile or exercise the hosted AVD setup. Historical API 23/35/37 runs describe the existing test suites. The hosted workflow still needs its first run on main.
+
+## Runner toolchain provisioning follow-up
+
+Both jobs set up Temurin 17 with the full commit SHA for actions/setup-java v4.2.2. They install Android command-line tools through android-actions/setup-android v3.2.2 pinned to its full release commit, then request only the platform, Build Tools and platform-tools required by the fast job. The release job also requests emulator and the API 35 Google APIs x86_64 image. Each job fails early if the action did not export ANDROID_HOME or sdkmanager is missing. The release job retains its KVM and boot gates.
+
+Provenance: [setup-java v4.2.2](https://github.com/actions/setup-java/releases/tag/v4.2.2), [setup-android v3.2.2](https://github.com/android-actions/setup-android/releases/tag/v3.2.2), [setup-android pinned commit](https://github.com/android-actions/setup-android/commit/9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407). The workflow has not yet been run on a hosted runner with this provisioning change.
