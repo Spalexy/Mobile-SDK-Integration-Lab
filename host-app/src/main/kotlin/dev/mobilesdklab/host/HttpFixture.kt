@@ -8,6 +8,7 @@ internal enum class HttpFixture(val route: String, val label: Int) {
     Error("server-error", R.string.http_server_error),
     Timeout("timeout", R.string.http_timeout),
     InvalidReceipt("invalid-receipt", R.string.http_invalid_receipt),
+    InvalidWhitespaceReceipt("invalid-whitespace-receipt", R.string.http_invalid_whitespace_receipt),
     Slow("slow", R.string.http_slow),
     Disconnect("disconnect", R.string.http_disconnect),
 }

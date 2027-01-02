@@ -102,6 +102,7 @@ internal class FeedbackFixtures {
         return when (fixture) {
             HttpFixture.Timeout -> receipt().setHeadersDelay(4, TimeUnit.SECONDS)
             HttpFixture.InvalidReceipt -> receipt().setBody("{invalid")
+            HttpFixture.InvalidWhitespaceReceipt -> receipt().setBody("\u00A0{\"status\":\"accepted\"}\u00A0")
             HttpFixture.Slow -> receipt().setHeadersDelay(1500, TimeUnit.MILLISECONDS)
             HttpFixture.Disconnect -> receipt().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
             else -> receipt()

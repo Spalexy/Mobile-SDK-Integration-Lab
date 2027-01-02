@@ -32,6 +32,9 @@ internal data class HttpFeedbackResult(
 )
 
 internal object LoopbackFeedback {
+    private const val RECEIPT_LIMIT_BYTES = 64L
+    private const val JSON_WHITESPACE = " \t\n\r"
+
     private val client = OkHttpClient.Builder()
         .proxy(Proxy.NO_PROXY)
         .followRedirects(false)
@@ -68,12 +71,37 @@ internal object LoopbackFeedback {
         return call
     }
 
+    private fun isAcceptedReceipt(receipt: String): Boolean {
+        var index = 0
+        fun skipWhitespace() {
+            while (index < receipt.length && receipt[index] in JSON_WHITESPACE) index++
+        }
+        fun consume(token: String): Boolean {
+            if (!receipt.startsWith(token, index)) return false
+            index += token.length
+            return true
+        }
+
+        skipWhitespace()
+        if (!consume("{")) return false
+        skipWhitespace()
+        if (!consume("\"status\"")) return false
+        skipWhitespace()
+        if (!consume(":")) return false
+        skipWhitespace()
+        if (!consume("\"accepted\"")) return false
+        skipWhitespace()
+        if (!consume("}")) return false
+        skipWhitespace()
+        return index == receipt.length
+    }
+
     private fun decode(response: Response): HttpFeedbackResult = when (response.code) {
         200 -> {
             // Read only a bounded prefix of the fixture receipt.
             val source = response.body?.source()
-            val accepted = source != null && !source.request(64) &&
-                source.readUtf8().trim() == """{"status":"accepted"}"""
+            val accepted = source != null && !source.request(RECEIPT_LIMIT_BYTES) &&
+                isAcceptedReceipt(source.readUtf8())
             HttpFeedbackResult(if (accepted) HttpFeedbackStatus.Accepted else HttpFeedbackStatus.Uncertain)
         }
         400 -> HttpFeedbackResult(HttpFeedbackStatus.Rejected)

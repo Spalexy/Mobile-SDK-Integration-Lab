@@ -13,7 +13,7 @@ On Android API 24 or later, the debug Host App offers a distinct Loopback HTTP m
 
 ## Wire contract
 
-POST `/feedback/<fixture>` with URL-encoded `rating` and `comment`, plus an ephemeral `Idempotency-Key` header. A successful fixture receipt is the fixed JSON object `{"status":"accepted"}`. The SDK uses a three second total call deadline. Fixture 429 uses a two second retry window, and the SDK accepts integer windows from 0 through 60 seconds.
+POST `/feedback/<fixture>` with URL-encoded `rating` and `comment`, plus an ephemeral `Idempotency-Key` header. A successful fixture receipt is the fixed JSON object `{"status":"accepted"}`. RFC 8259 JSON whitespace (space U+0020, tab U+0009, line feed U+000A and carriage return U+000D) may appear around the object and between its tokens. Other Unicode whitespace such as U+00A0 or U+000B, extra members or trailing data, any other status value, malformed JSON and empty bodies are invalid. The client bounds the receipt read to fewer than 64 bytes and treats 64 bytes or more as invalid. The SDK uses a three second total call deadline. Fixture 429 uses a two second retry window, and the SDK accepts integer windows from 0 through 60 seconds.
 
 An invalid receipt or transport failure is ambiguous even if it happened before a write. After ambiguity, the draft stays locked until a valid receipt or close, including when a later response reports another failure. A failed attempt before any ambiguity permits editing, and a changed payload gets a fresh key. Replay protection is scoped to the current form and in-memory demo server. Closing an unresolved form may leave a record already accepted by the fixture. A new form is a new logical submission.
 

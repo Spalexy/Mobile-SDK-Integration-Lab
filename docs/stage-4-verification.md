@@ -40,6 +40,21 @@ API 35 passed two debug checks for slow success and the Android cleartext policy
 
 The dedicated API 23 AVD also passed the targeted local fallback test. The debug build exposed no HTTP mode and one local submission reached the Host as `Submitted`. Across these runs, HTTP-01 through HTTP-06 have device and supporting JVM or artifact evidence. The Stage 4 gate is closed.
 
+## P1-02 receipt validation follow-up — 2027-01-02
+
+HTTP 200 receipt validation now accepts only the literal JSON object `{"status":"accepted"}` with optional RFC 8259 JSON whitespace (U+0020, U+0009, U+000A, U+000D) around the object and between tokens. Kotlin `trim()` previously accepted leading or trailing U+00A0 and U+000B as valid JSON whitespace. The bounded read still rejects responses of 64 bytes or more before decoding, and the decoding of all other HTTP status codes is unchanged. The receipt rule and size bound are now explicit in the [Stage 4 wire contract](stage-4-requirements.md).
+
+The regression checks cover:
+
+- `LoopbackFeedbackTest.canonicalReceiptAndJsonWhitespaceAreAccepted`: canonical receipt, all four allowed whitespace characters around and between tokens, and a 63-byte body PASS.
+- `LoopbackFeedbackTest.invalidReceiptsReturnUncertain`: U+00A0 and U+000B at the edges and inside, trailing data, an extra member, malformed and truncated JSON, wrong status and case, empty and whitespace-only bodies, and a 64-byte response all return `Uncertain`.
+- `LoopbackFeedbackTest.nonJsonWhitespaceReceiptLeadsToUncertainRetryAndSingleSubmittedOnClose`: real HTTP responses drive the interaction through `Uncertain` to a locked draft, rejected edits, retry with the identical key and payload, ignored stale completion, no host outcome before Close, and one `Submitted` on Close.
+- Host HTTP fixture `invalid-whitespace-receipt` and `HttpPlaygroundTest.nonJsonWhitespaceReceiptKeepsPayloadLockedUntilRetryAndClose` verify the same uncertain-to-retry path in the debug Host UI without an early `Submitted`.
+
+Actual execution on the existing dedicated `Medium_Phone_API_37.0` AVD (`emulator-5554`, API 37): the debug Host APK and instrumentation APK installed, and `dev.mobilesdklab.host.HttpPlaygroundTest` reported **8 PASS, 0 FAIL, 1 expected SKIP** (9 tests reported by the runner, 31.248 s). The fallback test is not applicable to this debug API 37 build; an independent Gradle rerun confirmed 9 XML test cases, 8 PASS and 1 SKIP (31.359 s). This includes the new receipt test and all existing HTTP Host scenarios; no other AVD or SDK instrumentation suite was rerun.
+
+Offline Gradle verification reported **29 JVM PASS, 0 FAIL, 0 SKIP** (25 SDK tests including all 6 `LoopbackFeedbackTest` cases; 4 Host tests including `FeedbackFixturesTest`). SDK debug AAR, Host debug APK and Host debug instrumentation APK assembled. `lintDebug` reported **0 errors, 11 warnings** (4 SDK, 7 Host; existing dependency, plural-string, network-security API level and application-icon notices).
+
 ## Reproduce
 
 ```sh

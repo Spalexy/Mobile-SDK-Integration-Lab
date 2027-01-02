@@ -48,6 +48,31 @@ class HttpPlaygroundTest {
     }
 
     @Test
+    fun nonJsonWhitespaceReceiptKeepsPayloadLockedUntilRetryAndClose() {
+        assumeTrue(Build.VERSION.SDK_INT >= 24)
+        tap("Loopback HTTP (debug)")
+        tap("Invalid whitespace receipt after record")
+        await("Starting the loopback server…", expected = 0)
+        tap("Open feedback")
+        tap("5 out of 5")
+        compose.onNode(hasSetTextAction()).performTextInput("Synthetic locked")
+        tap("Submit")
+        await("Delivery could not be confirmed.")
+        compose.onNodeWithText("5 out of 5").assertIsNotEnabled()
+        compose.onNodeWithText("Synthetic locked").assertIsNotEnabled()
+        compose.onNodeWithText("Attempts: 1 · Callbacks: 0").assertIsDisplayed()
+        compose.onNodeWithText("Latest outcome: Submitted").assertDoesNotExist()
+        tap("Retry")
+        await("Feedback sent.")
+        compose.onNodeWithText("Latest outcome: Submitted").assertDoesNotExist()
+        compose.onNodeWithText("Attempts: 2 · Callbacks: 0").assertIsDisplayed()
+        tap("Close")
+        compose.onNodeWithText("Latest outcome: Submitted").assertIsDisplayed()
+        compose.onNodeWithText("Results received: 1").assertIsDisplayed()
+        compose.onNodeWithText("Attempts: 2 · Callbacks: 1").assertIsDisplayed()
+    }
+
+    @Test
     fun pendingTimeoutBlocksDuplicateTapAndBackThenRetriesSameDraft() {
         assumeTrue(Build.VERSION.SDK_INT >= 24)
         tap("Loopback HTTP (debug)")
