@@ -4,7 +4,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from instrumentation_gate import PASS, SKIP, FALLBACK, HOST, plan, render, summarize, validate
+from instrumentation_gate import PASS, SKIP, FALLBACK, HOST, RELEASE_TEST, plan, render, summarize, validate
 
 A = "demo.Foo#pass"
 B = "demo.Foo#fallback"
@@ -64,6 +64,16 @@ class GateTests(unittest.TestCase):
     def test_pass_only_single_test(self):
         raw = start(A, 1, 1) + end(A, 1, total=1) + terminal(1)
         self.assertEqual(validate(raw, {A: PASS}), {A: PASS})
+
+    def test_release_cli_rejects_skip_and_wrong_test_even_with_ok_summary(self):
+        gate = Path(__file__).with_name("instrumentation_gate.py")
+        valid = start(RELEASE_TEST, 1, 1) + end(RELEASE_TEST, 1, total=1) + terminal(1)
+        skipped = start(RELEASE_TEST, 1, 1) + end(RELEASE_TEST, 1, -4, total=1) + terminal(1)
+        wrong = start(A, 1, 1) + end(A, 1, total=1) + terminal(1)
+        for raw, code in ((valid, 0), (skipped, 4), (wrong, 4), (valid.rsplit("INSTRUMENTATION_CODE", 1)[0], 4)):
+            result = subprocess.run([sys.executable, "-B", str(gate), "release-check"],
+                                    input=raw, text=True, capture_output=True, check=False)
+            self.assertEqual(result.returncode, code, result.stderr)
 
     def test_duplicate_id(self):
         raw = A_EVENTS + start(A, 2) + end(A, 2) + terminal()

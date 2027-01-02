@@ -235,17 +235,18 @@ run_compat() {
     local sdk_version=$2
     local output
     assert_target
-    output=$("$adb" -s "$serial" shell am instrument -w \
+    output=$("$adb" -s "$serial" shell am instrument -w -r \
         -e class dev.mobilesdklab.host.ReleaseCompatibilityTest#bundledSdkVersionOpensFormAndReturnsOneSubmittedResult \
         -e expectedHostVersion "$host_version" \
         -e expectedHostVersionCode "${3}" \
         -e expectedSdkVersion "$sdk_version" \
         dev.mobilesdklab.host.test/androidx.test.runner.AndroidJUnitRunner)
-    printf '%s\n' "$output"
-    if grep -q 'FAILURES!!!' <<< "$output" || ! grep -qxF 'OK (1 test)' <<< "$output"; then
+    if ! printf '%s\n' "$output" | python3 -B scripts/instrumentation_gate.py release-check; then
+        printf '%s\n' "$output" >&2
         echo "Compatibility check failed for Host $host_version and SDK $sdk_version" >&2
         exit 5
     fi
+    echo "PASS release compatibility: Host $host_version / SDK $sdk_version"
 }
 
 for entry in "${matrix[@]}"; do

@@ -8,6 +8,7 @@ SDK = "dev.mobilesdklab.feedback."
 HOST = "dev.mobilesdklab.host."
 PASS = "PASS"
 SKIP = "SKIP"
+RELEASE_TEST = HOST + "ReleaseCompatibilityTest#bundledSdkVersionOpensFormAndReturnsOneSubmittedResult"
 FALLBACK = "buildsWithoutHttpCapabilityOfferWorkingLocalFallback"
 FALLBACK_REASON = "API >= 24 debug uses loopback HTTP; fallback is an API 23/release check"
 METHODS = {
@@ -226,12 +227,17 @@ def summarize(transcript, suites):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("plan", "check", "summary"))
-    parser.add_argument("--api", required=True, type=int)
+    parser.add_argument("action", choices=("plan", "check", "summary", "release-check"))
+    parser.add_argument("--api", type=int)
     parser.add_argument("--suite")
     parser.add_argument("--build")
     args = parser.parse_args()
     try:
+        if args.action == "release-check":
+            validate(sys.stdin.read(), {RELEASE_TEST: PASS})
+            return 0
+        if args.api is None:
+            parser.error("--api is required for plan, check and summary")
         suites = plan(args.api)
         if args.action == "plan":
             for s in suites:

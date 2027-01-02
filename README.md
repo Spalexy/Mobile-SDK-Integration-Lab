@@ -2,7 +2,9 @@
 
 Mobile SDK Integration Lab is an Android QA portfolio project. It explores how a host app can launch an embedded feedback form and reliably learn how the interaction ended. The demo makes integration defects visible, including duplicate results, lost input after an error, and stale state when the form opens again.
 
-**Status — Stage 7 SDK versioning.** The Feedback SDK publishes independently to local Maven as `dev.mobilesdklab:feedback-sdk:1.0.0` and `1.1.0`. Release `1.0.0` is a checksum-locked baseline snapshot; `1.1.0` adds the backward-compatible `openWithInitialRating` API while keeping all `1.0.0` public declarations. All four Host/SDK version pairs passed on API 37, along with in-place Host update, SDK rollback and full rollback; the standard Host instrumentation task also runs without extra arguments. **Integration controls** shows the embedded SDK version. See the [versioning requirements](docs/stage-7-requirements.md) and [verification report](docs/stage-7-verification.md).
+**Status — Stage 8 CI.** The local quality and release profiles passed. The GitHub Actions configuration is ready for its first hosted run. See the [CI contract and verification](docs/stage-8-ci.md).
+
+**Stage 7 SDK versioning.** The Feedback SDK publishes independently to local Maven as `dev.mobilesdklab:feedback-sdk:1.0.0` and `1.1.0`. Release `1.0.0` is a checksum-locked baseline snapshot; `1.1.0` adds the backward-compatible `openWithInitialRating` API while keeping all `1.0.0` public declarations. All four Host/SDK version pairs passed on API 37, along with in-place Host update, SDK rollback and full rollback; the standard Host instrumentation task also runs without extra arguments. **Integration controls** shows the embedded SDK version. See the [versioning requirements](docs/stage-7-requirements.md) and [verification report](docs/stage-7-verification.md).
 
 **Stage 6 mobile integration.** Open **Integration controls** to change the feature flag fixture, switch synthetic users, or inspect analytics. The demo supports a versioned custom deep link, shares one live form and access state across rotation and multiple tasks in the same process, preserves access policy even when the last Activity is destroyed, and keeps the form and independently scrollable diagnostic controls reachable in compact viewports. Integration controls visibility is scoped to each task; an accepted new warm link shows the form in the receiving Activity. The latest API 37 run recorded 29 JVM PASS, 38 device PASS and 1 expected SKIP; an earlier run covered process death. See the [mobile contract](docs/stage-6-requirements.md) and [verification report](docs/stage-6-verification.md).
 
@@ -26,6 +28,8 @@ On Android API 24 or later, run the **debug** Host App, scroll to **Transport**,
 The Android stack uses Kotlin, Jetpack Compose, and Gradle Kotlin DSL. All examples use original demo code and synthetic data. Keep corporate materials, real endpoints, credentials, and production logs out of the project.
 
 ## Build and check
+
+Run the [Stage 8 quality gate](docs/stage-8-ci.md) with `bash scripts/ci.sh checks --offline`. The CI workflow also checks a release candidate on a dedicated API 35 runner for changes to main. The first hosted run is pending.
 
 Use JDK 17, Android SDK Platform 35 and Python 3 for the instrumentation gate (standard library only). The included Gradle Wrapper pins Gradle 8.9 and validates the distribution against its configured SHA-256 checksum.
 
@@ -51,6 +55,7 @@ bash scripts/verify-release.sh
 | 5 | [Risk-based regression automation](docs/stage-5-automation.md). |
 | 6 | [Deep links, feature availability, sessions, lifecycle and analytics](docs/stage-6-requirements.md). |
 | 7 | [Independent versioned AAR, local Maven, compatibility matrix, update and rollback](docs/stage-7-requirements.md). |
-| 8–9 | Candidate extensions covering external integrations and state recovery. |
+| 8 | [CI, quality gates, and temporary release evidence](docs/stage-8-ci.md). |
+| 9 | Further roadmap work. |
 
 See the [draft requirements and acceptance criteria](docs/requirements.md) for the Stage 1 baseline, working assumptions, and later risks.
